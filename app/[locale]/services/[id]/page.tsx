@@ -52,7 +52,7 @@ export async function generateMetadata({
   }
 
   return {
-    title: locale === "zh" ? `${item.title.zh} | Richmond 宠物美容` : `${item.title.en} | Pet Grooming in Richmond, BC`,
+    title: locale === "zh" ? `${item.title.zh} | Burnaby 宠物美容` : `${item.title.en} | Pet Grooming in Burnaby, BC`,
     description:
       locale === "zh"
         ? item.shortDesc.zh

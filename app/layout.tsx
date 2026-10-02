@@ -25,11 +25,11 @@ export const metadata: Metadata = {
   description: SITE.defaultDescription,
   applicationName: SITE.name,
   keywords: [
-    "pet grooming in Richmond",
-    "pet grooming Richmond BC",
-    "dog grooming Richmond BC",
-    "hand stripping Richmond",
-    "Westie grooming Richmond",
+    "pet grooming in Burnaby",
+    "pet grooming Burnaby BC",
+    "dog grooming Burnaby BC",
+    "hand stripping Burnaby",
+    "Westie grooming Burnaby",
     "DeRoi Westie",
   ],
   openGraph: {

@@ -17,23 +17,23 @@ export async function generateMetadata({
 
   return {
     title: isEn
-      ? "DeRoi Westie | Pet Grooming in Richmond, BC"
-      : "DeRoi Westie | Richmond 宠物美容与西高地犬舍",
+      ? "DeRoi Westie | Pet Grooming in Burnaby, BC"
+      : "DeRoi Westie | Burnaby 宠物美容与西高地犬舍",
     description: isEn
-      ? "DeRoi Westie offers pet grooming in Richmond, BC, including hand stripping, bath and tidy, full grooming, and Westie-focused coat care."
-      : "DeRoi Westie 提供 Richmond 宠物美容服务，包括手拔毛、洗护修整、全剪造型，以及针对西高地等刚毛犬的护理。", 
+      ? "DeRoi Westie offers pet grooming in Burnaby, BC, including hand stripping, bath and tidy, full grooming, and Westie-focused coat care."
+      : "DeRoi Westie 提供 Burnaby 宠物美容服务，包括手拔毛、洗护修整、全剪造型，以及针对西高地等刚毛犬的护理。", 
     keywords: isEn
       ? [
-          "pet grooming in Richmond",
-          "pet grooming Richmond BC",
-          "dog grooming Richmond BC",
-          "hand stripping Richmond",
-          "Westie grooming Richmond",
+          "pet grooming in Burnaby",
+          "pet grooming Burnaby BC",
+          "dog grooming Burnaby BC",
+          "hand stripping Burnaby",
+          "Westie grooming Burnaby",
           "DeRoi Westie",
         ]
       : [
-          "Richmond 宠物美容",
-          "Richmond 狗狗美容",
+          "Burnaby 宠物美容",
+          "Burnaby 狗狗美容",
           "西高地护理",
           "手拔毛",
           "DeRoi Westie",
@@ -108,7 +108,7 @@ export default async function HomePage({
       areaServed: SITE.areaServed,
       address: {
         "@type": "PostalAddress",
-        addressLocality: "Richmond",
+        addressLocality: "Burnaby",
         addressRegion: "BC",
         addressCountry: "CA",
       },
@@ -118,7 +118,7 @@ export default async function HomePage({
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "Pet Grooming in Richmond, BC",
+            name: "Pet Grooming in Burnaby, BC",
           },
         },
         {
@@ -154,7 +154,7 @@ export default async function HomePage({
 
     intro: isEn ? (
       <>
-        <p>Pet grooming in Richmond, BC, and Vancouver.</p>
+        <p>Pet grooming in Burnaby, BC, and Vancouver.</p>
         <p>
           We specialize in coat quality and silhouette management for West
           Highland White Terriers and other wire-coated terriers.
@@ -180,8 +180,8 @@ export default async function HomePage({
     ),
 
     note: isEn
-      ? "* Booking will redirect to Google Calendar for time selection and confirmation."
-      : "* 预约将跳转至 Google Calendar 进行时间选择与确认",
+      ? "* Booking will redirect to Square Appointments for time selection and confirmation."
+      : "* 预约将跳转至 Square Appointments 进行时间选择与确认",
 
     book: isEn ? "Book an Appointment" : "立即预约",
     services: isEn ? "View Services" : "查看服务项目",
@@ -259,7 +259,7 @@ export default async function HomePage({
               <div className="flex flex-wrap gap-2">
                 <Pill variant="light">West Highland White Terrier</Pill>
                 <Pill variant="light">Kennel • Show • Grooming</Pill>
-                <Pill variant="light">Richmond / Vancouver</Pill>
+                <Pill variant="light">Burnaby / Vancouver</Pill>
               </div>
 
               <h1

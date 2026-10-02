@@ -19,12 +19,12 @@ export function getSiteUrl() {
 
 export const SITE = {
   name: "DeRoi Westie",
-  defaultTitle: "DeRoi Westie | Pet Grooming in Richmond, BC",
+  defaultTitle: "DeRoi Westie | Pet Grooming in Burnaby, BC",
   defaultDescription:
-    "DeRoi Westie offers pet grooming in Richmond, BC, including hand stripping, bath and tidy, full grooming, and Westie-focused coat care.",
+    "DeRoi Westie offers pet grooming in Burnaby, BC, including hand stripping, bath and tidy, full grooming, and Westie-focused coat care.",
   email: "deroiwestie@gmail.com",
-  location: "Richmond / Vancouver, BC, Canada",
-  areaServed: ["Richmond, BC", "Vancouver, BC"],
+  location: "Burnaby / Vancouver, BC, Canada",
+  areaServed: ["Burnaby, BC", "Vancouver, BC"],
   bookingUrl:
     "https://app.squareup.com/appointments/book/lhf1g98g1x9daw/LH9X6X2DRC5N8/start",
   socialLinks: [

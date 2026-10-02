@@ -14,7 +14,7 @@ const CONTACT = {
   instagram: "https://instagram.com/_rroyce.d",
   xhs: "https://www.xiaohongshu.com/user/profile/W502966909",
   facebook: "https://www.facebook.com/yijuan.dong.16",
-  location: "Richmond / Vancouver, BC",
+  location: "Burnaby / Vancouver, BC",
 };
 
 function t(locale: Locale, zh: string, en: string) {
@@ -274,8 +274,8 @@ export default function ContactPage() {
               <p className="mt-3 text-xs text-brand-100/80">
                 {t(
                   locale,
-                  "* 预约将跳转至 Google Calendar 进行时间选择与确认",
-                  "* Booking will redirect to Google Calendar for time selection and confirmation"
+                  "* 预约将跳转至 Square Appointments 进行时间选择与确认",
+                  "* Booking will redirect to Square Appointments for time selection and confirmation"
                 )}
               </p>
             </div>
@@ -417,8 +417,8 @@ export default function ContactPage() {
                 <span className="font-semibold text-brand-900">{t(locale, "预约说明：", "Booking note: ")}</span>
                 {t(
                   locale,
-                  "预约将跳转至 Google Calendar 进行时间选择与确认。价格与时长可能因毛量、打结与配合度调整。",
-                  "Booking will redirect to Google Calendar for time selection and confirmation. Price and duration may vary by coat volume, matting, and cooperation."
+                  "预约将跳转至 Square Appointments 进行时间选择与确认。价格与时长可能因毛量、打结与配合度调整。",
+                  "Booking will redirect to Square Appointments for time selection and confirmation. Price and duration may vary by coat volume, matting, and cooperation."
                 )}
               </div>
             </div>

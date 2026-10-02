@@ -17,23 +17,23 @@ export async function generateMetadata({
 
   return {
     title: isEn
-      ? "Services | Pet Grooming in Richmond, BC"
-      : "服务项目 | Richmond 宠物美容",
+      ? "Services | Pet Grooming in Burnaby, BC"
+      : "服务项目 | Burnaby 宠物美容",
     description: isEn
-      ? "Explore DeRoi Westie's pet grooming in Richmond, BC, including hand stripping, bath and tidy, full grooming, and coat maintenance."
-      : "查看 DeRoi Westie 在 Richmond 的宠物美容服务，包括手拔毛、洗护修整、全剪造型与周期护理。",
+      ? "Explore DeRoi Westie's pet grooming in Burnaby, BC, including hand stripping, bath and tidy, full grooming, and coat maintenance."
+      : "查看 DeRoi Westie 在 Burnaby 的宠物美容服务，包括手拔毛、洗护修整、全剪造型与周期护理。",
     keywords: isEn
       ? [
-          "pet grooming in Richmond",
-          "pet grooming Richmond BC",
-          "dog grooming Richmond BC",
-          "hand stripping Richmond",
-          "Westie grooming Richmond",
+          "pet grooming in Burnaby",
+          "pet grooming Burnaby BC",
+          "dog grooming Burnaby BC",
+          "hand stripping Burnaby",
+          "Westie grooming Burnaby",
         ]
       : [
-          "Richmond 宠物美容",
-          "Richmond 狗狗美容",
-          "手拔毛 Richmond",
+          "Burnaby 宠物美容",
+          "Burnaby 狗狗美容",
+          "手拔毛 Burnaby",
           "西高地美容",
         ],
     alternates: {
@@ -133,8 +133,8 @@ export default async function ServicesPage({
     title: locale === "zh" ? "服务项目" : "Services",
     subtitle:
       locale === "zh"
-        ? "Richmond / 温哥华专业宠物美容，点击条目展开查看完整内容。价格与时长可能因毛量、打结与配合度调整。"
-        : "Professional hand stripping and pet grooming in Richmond, BC, and Vancouver. Click an item to expand full details. Price and duration may vary based on coat volume, matting, and cooperation.",
+        ? "Burnaby / 温哥华专业宠物美容，点击条目展开查看完整内容。价格与时长可能因毛量、打结与配合度调整。"
+        : "Professional hand stripping and pet grooming in Burnaby, BC, and Vancouver. Click an item to expand full details. Price and duration may vary based on coat volume, matting, and cooperation.",
     consult: locale === "zh" ? "先咨询" : "Contact first",
     book: locale === "zh" ? "立即预约" : "Book now",
     includes: locale === "zh" ? "包含内容" : "What's included",
@@ -145,8 +145,8 @@ export default async function ServicesPage({
     notes: locale === "zh" ? "备注" : "Notes",
     bookingNote:
       locale === "zh"
-        ? "* 预约将跳转至 Google Calendar 进行时间选择与确认"
-        : "* Booking will redirect to Google Calendar for time selection and confirmation",
+        ? "* 预约将跳转至 Square Appointments 进行时间选择与确认"
+        : "* Booking will redirect to Square Appointments for time selection and confirmation",
     priceNote:
       locale === "zh"
         ? "* 价格与时长为参考，可能因体型、毛量、打结程度与配合度调整"

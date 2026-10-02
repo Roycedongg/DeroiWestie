@@ -21,12 +21,12 @@ export async function generateMetadata({
   return {
     title:
       locale === "zh"
-        ? "About DeRoi Westie | Richmond / Vancouver 宠物美容"
-        : "About DeRoi Westie | Pet Grooming in Richmond & Vancouver",
+        ? "About DeRoi Westie | Burnaby / Vancouver 宠物美容"
+        : "About DeRoi Westie | Pet Grooming in Burnaby & Vancouver",
     description:
       locale === "zh"
-        ? "了解 DeRoi Westie：我们提供 Richmond / Vancouver 宠物美容、梗犬手拔毛、全犬种洗护与造型服务，并坚持 fear-free、专业、长期护理导向。"
-        : "Learn about DeRoi Westie, offering pet grooming in Richmond and Vancouver, including terrier hand stripping, all breed grooming, and fear-free professional handling.",
+        ? "了解 DeRoi Westie：我们提供 Burnaby / Vancouver 宠物美容、梗犬手拔毛、全犬种洗护与造型服务，并坚持 fear-free、专业、长期护理导向。"
+        : "Learn about DeRoi Westie, offering pet grooming in Burnaby and Vancouver, including terrier hand stripping, all breed grooming, and fear-free professional handling.",
     alternates: {
       canonical: `${siteUrl}/${locale}/about`,
       languages: {
@@ -36,9 +36,9 @@ export async function generateMetadata({
     },
     keywords:
       locale === "zh"
-        ? ["Richmond 宠物美容", "Vancouver 宠物美容", "梗犬手拔毛", "全犬种美容", "Fear Free 美容师"]
+        ? ["Burnaby 宠物美容", "Vancouver 宠物美容", "梗犬手拔毛", "全犬种美容", "Fear Free 美容师"]
         : [
-            "pet grooming in Richmond",
+            "pet grooming in Burnaby",
             "pet grooming Vancouver",
             "terrier hand stripping",
             "all breed grooming",
@@ -78,8 +78,8 @@ export default async function AboutPage({
     title: t(locale, "关于 DeRoi Westie", "About DeRoi Westie"),
     intro: t(
       locale,
-      "DeRoi Westie 位于 Richmond / Vancouver, BC，提供宠物美容服务，重点包括梗犬手拔毛、全犬种洗护与造型，以及更稳定、更低压力的护理流程。",
-      "DeRoi Westie is based in Richmond and Vancouver, BC, offering pet grooming that includes terrier hand stripping, all breed grooming, and a more stable, low-stress care process."
+      "DeRoi Westie 位于 Burnaby / Vancouver, BC，提供宠物美容服务，重点包括梗犬手拔毛、全犬种洗护与造型，以及更稳定、更低压力的护理流程。",
+      "DeRoi Westie is based in Burnaby and Vancouver, BC, offering pet grooming that includes terrier hand stripping, all breed grooming, and a more stable, low-stress care process."
     ),
     body1Title: t(locale, "我们的重点", "What We Focus On"),
     body1: t(
@@ -96,8 +96,8 @@ export default async function AboutPage({
     body3Title: t(locale, "服务区域与适合对象", "Service Area and Who We Work With"),
     body3: t(
       locale,
-      "我们主要服务 Richmond 与 Vancouver 一带的养犬家庭，既欢迎想为梗犬建立正确护理周期的主人，也欢迎需要高质量日常美容、全犬种洗护与造型服务的客户。如果你不确定应该做手拔毛、维护还是全剪，也可以先联系我们做基础评估。",
-      "We primarily serve dog owners in Richmond and Vancouver. This includes terrier owners who want to build a correct grooming cycle, as well as clients looking for high-quality all breed grooming, bath and tidy, and full styling. If you are unsure whether your dog needs hand stripping, maintenance, or a full groom, start with a basic assessment."
+      "我们主要服务 Burnaby 与 Vancouver 一带的养犬家庭，既欢迎想为梗犬建立正确护理周期的主人，也欢迎需要高质量日常美容、全犬种洗护与造型服务的客户。如果你不确定应该做手拔毛、维护还是全剪，也可以先联系我们做基础评估。",
+      "We primarily serve dog owners in Burnaby and Vancouver. This includes terrier owners who want to build a correct grooming cycle, as well as clients looking for high-quality all breed grooming, bath and tidy, and full styling. If you are unsure whether your dog needs hand stripping, maintenance, or a full groom, start with a basic assessment."
     ),
     note: t(
       locale,
@@ -125,7 +125,7 @@ export default async function AboutPage({
 
           <div className="mt-10 flex flex-wrap gap-3">
             <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white">
-              Richmond / Vancouver
+              Burnaby / Vancouver
             </span>
             <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white">
               Terrier Hand Stripping
