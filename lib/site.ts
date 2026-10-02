@@ -9,7 +9,12 @@ function normalizeSiteUrl(url: string) {
 export function getSiteUrl() {
   const rawUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!rawUrl) return fallbackSiteUrl;
-  return normalizeSiteUrl(rawUrl);
+  const normalized = normalizeSiteUrl(rawUrl);
+  try {
+    return new URL(normalized).origin;
+  } catch {
+    return fallbackSiteUrl;
+  }
 }
 
 export const SITE = {
