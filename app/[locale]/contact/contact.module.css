@@ -1,0 +1,277 @@
+.page {
+  --forest: #07140d;
+  --ink: #132219;
+  --leaf: #315b42;
+  --mint: #eaf6e7;
+  --paper: #fbfcf8;
+  min-height: 100vh;
+  padding: clamp(4.5rem, 8vw, 8rem) 1.25rem clamp(5rem, 8vw, 8rem);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(34rem, 1.1fr);
+  gap: clamp(4rem, 8vw, 8rem);
+  width: min(100%, 1170px);
+  margin: 0 auto;
+  align-items: center;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.introCopy h1 {
+  max-width: 8ch;
+  font-family: var(--font-knewave), var(--font-cjk-display), var(--font-heading), cursive;
+  font-size: clamp(4rem, 7.3vw, 6rem);
+  font-weight: 400;
+  line-height: .92;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.introCopy p {
+  max-width: 35rem;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  color: #526958;
+  font-size: clamp(1rem, 1.4vw, 1.12rem);
+  line-height: 1.75;
+}
+
+.contactList {
+  width: min(100%, 35rem);
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+  border-top: 1px solid #b8c9ba;
+}
+
+.contactList > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid #d2ddd2;
+}
+
+.contactList dt {
+  color: #607866;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.contactList dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 750;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.contactList button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: copy;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: .25rem;
+}
+
+.contactList button:hover { text-decoration-color: currentColor; }
+
+.introActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.bookButton,
+.submitButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 14px;
+  font-weight: 850;
+  text-decoration: none;
+  transition: background-color .25s ease, color .25s ease, transform .25s cubic-bezier(.16,1,.3,1);
+}
+
+.bookButton {
+  padding: .9rem 1.35rem;
+  color: var(--mint);
+  background: var(--forest);
+}
+
+.bookButton:hover { background: var(--leaf); transform: translateY(-2px); }
+
+.textLink,
+.socials a {
+  color: #315b42;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .3rem;
+}
+
+.socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  font-size: .82rem;
+}
+
+.formPanel {
+  padding: clamp(2rem, 4vw, 3.5rem);
+  border: 1px solid #cbdcc9;
+  border-radius: 16px;
+  background: var(--mint);
+}
+
+.formHeading {
+  display: grid;
+  grid-template-columns: 1fr minmax(13rem, .75fr);
+  gap: 2rem;
+  align-items: end;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #bfd1bd;
+}
+
+.formHeading h2 {
+  font-family: Georgia, var(--font-cjk-serif), "Songti SC", serif;
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+.formHeading p {
+  color: #56705c;
+  font-size: .86rem;
+  line-height: 1.6;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem 1.25rem;
+  margin-top: 2rem;
+}
+
+.formGrid label { display: block; min-width: 0; }
+.fullField { grid-column: 1 / -1; }
+
+.formGrid label > span {
+  display: block;
+  margin-bottom: .55rem;
+  font-size: .79rem;
+  font-weight: 850;
+}
+
+.formGrid input,
+.formGrid select,
+.formGrid textarea {
+  width: 100%;
+  min-height: 52px;
+  padding: .85rem 1rem;
+  border: 1px solid #b8cbb7;
+  border-radius: 12px;
+  outline: none;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: .94rem;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.formGrid textarea { min-height: 9rem; resize: vertical; line-height: 1.55; }
+.formGrid input::placeholder,
+.formGrid textarea::placeholder { color: #6f8274; opacity: 1; }
+
+.formGrid input:focus,
+.formGrid select:focus,
+.formGrid textarea:focus {
+  border-color: #315b42;
+  box-shadow: 0 0 0 3px rgba(49, 91, 66, .16);
+}
+
+.submitButton {
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: .75rem .8rem .75rem 1.35rem;
+  color: var(--mint);
+  background: var(--forest);
+}
+
+.submitButton:hover { background: var(--leaf); }
+.submitButton:hover .submitIcon { transform: translateX(3px); }
+
+.submitIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--forest);
+  background: var(--mint);
+  font-size: 1.15rem;
+  transition: transform .25s cubic-bezier(.16,1,.3,1);
+}
+
+.formNote {
+  max-width: 58ch;
+  margin: 1rem auto 0;
+  color: #58705e;
+  font-size: .76rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.bookButton:focus-visible,
+.textLink:focus-visible,
+.socials a:focus-visible,
+.contactList button:focus-visible,
+.submitButton:focus-visible {
+  outline: 3px solid #78b779;
+  outline-offset: 4px;
+}
+
+@media (max-width: 960px) {
+  .page { padding-top: 4.5rem; }
+  .contact { grid-template-columns: 1fr; gap: 4rem; align-items: start; }
+  .introCopy h1 { max-width: 10ch; }
+  .introCopy p,
+  .contactList { max-width: 42rem; }
+}
+
+@media (max-width: 600px) {
+  .page { padding: 3.75rem 1rem 5rem; }
+  .contact { gap: 3rem; }
+  .introCopy h1 { font-size: clamp(3.6rem, 17vw, 5rem); }
+  .contactList > div { grid-template-columns: 6.5rem 1fr; }
+  .formPanel { padding: 1.35rem; }
+  .formHeading { grid-template-columns: 1fr; gap: .75rem; padding-bottom: 1.5rem; }
+  .formGrid { grid-template-columns: 1fr; gap: 1.1rem; margin-top: 1.5rem; }
+  .fullField { grid-column: auto; }
+  .introActions { align-items: stretch; flex-direction: column; width: 100%; }
+  .bookButton { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookButton,
+  .submitButton,
+  .submitIcon { transition: none; }
+  .bookButton:hover,
+  .submitButton:hover .submitIcon { transform: none; }
+}

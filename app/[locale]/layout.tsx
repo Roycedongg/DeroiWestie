@@ -1,7 +1,6 @@
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/footer";
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next"
 import { getSiteUrl } from "@/lib/site";
 
 export async function generateMetadata({
@@ -35,10 +34,10 @@ export default async function LocaleLayout({
   const safeLocale = (locale === "en" ? "en" : "zh") as "zh" | "en";
 
   return (
-    <>
+    <div lang={safeLocale === "zh" ? "zh-CN" : "en"} data-locale={safeLocale}>
       <Navbar locale={safeLocale} />
       <main className="min-h-[calc(100vh-120px)]">{children}</main>
       <Footer locale={safeLocale} />
-    </>
+    </div>
   );
 }

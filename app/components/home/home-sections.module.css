@@ -1,0 +1,909 @@
+.pathwaysSection,
+.whySection,
+.heroSection {
+  --home-mint: #edfbea;
+  --home-mint-row: #e7f1ed;
+  --home-forest: #093701;
+  --home-green: #305f43;
+  --home-green-dark: #254d3d;
+  --home-action: #84d66d;
+  --home-white: #fefefe;
+  color: var(--home-forest);
+}
+
+.reveal {
+  opacity: 0.01;
+  transform: translateY(30px);
+  transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1), transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.revealVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.heroSection {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100svh - 62px);
+  overflow: hidden;
+  background: #07140d;
+  color: #f7fbf5;
+}
+
+.heroGlow {
+  position: absolute;
+  inset: auto -12% -42% 32%;
+  z-index: -1;
+  height: 74%;
+  background: radial-gradient(ellipse at center, rgba(96, 154, 103, 0.22), transparent 68%);
+  pointer-events: none;
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(420px, 0.98fr);
+  align-items: center;
+  gap: clamp(48px, 7vw, 96px);
+  width: min(1170px, calc(100% - 48px));
+  min-height: calc(100svh - 62px);
+  margin-inline: auto;
+  padding-block: clamp(64px, 7vw, 96px);
+}
+
+.heroCopy {
+  max-width: 660px;
+  animation: hero-copy-in 820ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-bottom: 28px;
+  color: #b9cabc;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.heroMeta span + span {
+  position: relative;
+}
+
+.heroMeta span + span::before {
+  position: absolute;
+  top: 50%;
+  left: -13px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #78b779;
+  content: "";
+}
+
+.heroTitle {
+  max-width: 680px;
+  margin: 0;
+  color: #f7fbf5;
+  font-size: clamp(54px, 6.6vw, 92px);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.heroStatement {
+  max-width: 19ch;
+  margin: 34px 0 0;
+  font-family: Georgia, var(--font-cjk-serif), "Songti SC", "STSong", serif;
+  font-size: clamp(28px, 3vw, 43px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.heroBody {
+  max-width: 58ch;
+  margin: 22px 0 0;
+  color: #c6d7c9;
+  font-size: 17px;
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+.heroPrimaryAction,
+.heroSecondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 220px;
+  min-height: 56px;
+  padding: 15px 20px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.heroPrimaryAction {
+  background: #eaf6e7;
+  color: #0d2818;
+}
+
+.heroSecondaryAction {
+  border: 1px solid rgba(234, 246, 231, 0.28);
+  color: #f7fbf5;
+}
+
+.heroPrimaryAction:hover,
+.heroSecondaryAction:hover {
+  transform: translateY(-2px);
+}
+
+.heroPrimaryAction:hover {
+  background: #ffffff;
+}
+
+.heroSecondaryAction:hover {
+  background: rgba(234, 246, 231, 0.1);
+}
+
+.heroPrimaryAction:focus-visible,
+.heroSecondaryAction:focus-visible {
+  outline: 3px solid #b7e5b5;
+  outline-offset: 4px;
+}
+
+.heroFootnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 24px;
+  color: #9fb3a3;
+  font-size: 13px;
+}
+
+.heroFootnote a {
+  color: #cfe8ce;
+  text-underline-offset: 4px;
+}
+
+.heroVisual {
+  position: relative;
+  animation: hero-image-in 1000ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.heroImageFrame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #183020;
+}
+
+.heroImageFrame::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 58%, rgba(4, 13, 8, 0.42));
+  content: "";
+  pointer-events: none;
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: center 26%;
+  transform: scale(1.015);
+}
+
+.heroImageCaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 14px;
+  color: #b9cabc;
+  font-size: 12px;
+}
+
+.heroImageCaption span:first-child {
+  color: #f7fbf5;
+  font-weight: 700;
+}
+
+@keyframes hero-copy-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hero-image-in {
+  from { opacity: 0; clip-path: inset(12% 0 0 0 round 16px); transform: translateY(28px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); transform: translateY(0); }
+}
+
+.sectionInner,
+.whyInner {
+  width: min(1170px, calc(100% - 48px));
+  margin-inline: auto;
+}
+
+.pathwaysSection {
+  scroll-margin-top: 92px;
+  background: #fbfcf8;
+  padding-block: clamp(72px, 8vw, 112px);
+}
+
+.pathwaysHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
+  align-items: end;
+  gap: 72px;
+  margin-bottom: 64px;
+}
+
+.benefit h3,
+.credentialAction h3,
+.pathwayName {
+  font-family: Georgia, var(--font-cjk-serif), "Songti SC", "STSong", "Times New Roman", serif;
+  text-wrap: balance;
+}
+
+:global([data-locale="zh"]) .benefit h3,
+:global([data-locale="zh"]) .credentialAction h3,
+:global([data-locale="zh"]) .pathwayName {
+  font-family: var(--font-cjk-handwritten), var(--font-cjk-display), cursive;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.pathwaysTitle {
+  max-width: 620px;
+  margin: 0;
+  font-size: clamp(38px, 4.3vw, 62px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.pathwaysIntro {
+  max-width: 520px;
+  margin: 0 0 4px auto;
+  font-size: 18px;
+  line-height: 1.65;
+  color: rgba(9, 55, 1, 0.78);
+  text-wrap: pretty;
+}
+
+.pathwaysList {
+  display: grid;
+  gap: 14px;
+}
+
+.pathwayRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0fr;
+  align-items: stretch;
+  min-height: 112px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--home-mint-row);
+  color: var(--home-forest);
+  transition: grid-template-columns 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-height 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease, color 240ms ease;
+}
+
+.pathwayRowActive {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 0.36fr);
+  min-height: 190px;
+  background: var(--home-green-dark);
+  color: white;
+  cursor: pointer;
+}
+
+.pathwayToggle {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+  padding: 28px 30px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pathwayToggle:focus-visible,
+.consultButton:focus-visible {
+  outline: 3px solid #72b6ff;
+  outline-offset: -5px;
+}
+
+.pathwayIcon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: rgba(9, 55, 1, 0.065);
+  transition: background-color 240ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pathwayIcon svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pathwayRowActive .pathwayIcon {
+  background: rgba(255, 255, 255, 0.1);
+  transform: rotate(-2deg);
+}
+
+.pathwayArrow svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pathwayCopy {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.pathwayName {
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pathwayDescription {
+  max-width: 680px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(9, 55, 1, 0.72);
+  text-wrap: pretty;
+}
+
+.pathwayRowActive .pathwayDescription {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.pathwayArrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(9, 55, 1, 0.08);
+}
+
+.pathwayArrow svg {
+  width: 23px;
+  height: 23px;
+}
+
+.pathwayRowActive .pathwayArrow {
+  background: white;
+  color: var(--home-green-dark);
+}
+
+.pathwayPanel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-width: 0;
+  padding: 22px 24px 22px 0;
+}
+
+.pathwayPanel[hidden] {
+  display: none;
+}
+
+.pathwayImage {
+  position: relative;
+  min-width: 210px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #dbe6e0;
+}
+
+.pathwayImageAsset {
+  object-fit: cover;
+}
+
+.whySection {
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: clamp(80px, 8vw, 112px);
+  background: var(--home-mint);
+  scroll-margin-top: 92px;
+}
+
+.whyHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 88px;
+}
+
+.whyTitle {
+  max-width: 430px;
+  margin: 0;
+  font-size: clamp(42px, 4.2vw, 58px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.whyIntro {
+  max-width: 560px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.68;
+  color: rgba(9, 55, 1, 0.82);
+  text-wrap: pretty;
+}
+
+.benefitsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: 72px;
+}
+
+.benefit {
+  display: grid;
+  align-content: start;
+}
+
+.benefitIcon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  background: rgba(9, 55, 1, 0.07);
+}
+
+.benefitIcon svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.benefit h3 {
+  margin: 0;
+  font-size: clamp(23px, 2.1vw, 29px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.benefit p {
+  max-width: 34ch;
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.66;
+  color: rgba(9, 55, 1, 0.78);
+  text-wrap: pretty;
+}
+
+.credentialCard {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(420px, 45fr);
+  align-items: center;
+  gap: 48px;
+  margin-top: 72px;
+  padding: 30px 40px;
+  border-radius: 16px;
+  background: var(--home-white);
+}
+
+.credentialAction h3 {
+  max-width: 580px;
+  margin: 0;
+  font-size: clamp(28px, 2.8vw, 38px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+}
+
+.consultButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 226px;
+  min-height: 52px;
+  margin-top: 20px;
+  padding: 13px 24px;
+  border-radius: 999px;
+  background: var(--home-action);
+  color: #082d02;
+  font-size: 16px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.consultButton:hover {
+  background: #75c95e;
+}
+
+.consultButton:active {
+  transform: scale(0.98);
+}
+
+.credentials {
+  min-width: 0;
+  text-align: center;
+}
+
+.credentialsLabel,
+.credentialsNote {
+  margin: 0;
+}
+
+.credentialsLabel {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.credentialsRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 14px;
+}
+
+.credentialLogo {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.fearFreeLogo {
+  width: 112px;
+  height: 70px;
+}
+
+.ckuLogo {
+  width: 74px;
+  height: 74px;
+}
+
+.chrisLogo {
+  width: 142px;
+  height: 62px;
+}
+
+.credentialImage {
+  object-fit: contain;
+}
+
+.credentialsNote {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.82fr);
+    gap: 42px;
+  }
+
+  .pathwaysHeader,
+  .whyHeader {
+    gap: 48px;
+  }
+
+  .pathwayRowActive {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.42fr);
+  }
+
+  .whyTitle {
+    font-size: 44px;
+  }
+
+  .benefitsGrid {
+    gap: 30px;
+  }
+
+  .credentialCard {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .credentials {
+    text-align: left;
+  }
+
+  .credentialsRow {
+    justify-content: flex-start;
+  }
+
+  .credentialsNote {
+    text-align: left;
+  }
+}
+
+@media (max-width: 700px) {
+  .heroSection,
+  .heroInner {
+    min-height: auto;
+  }
+
+  .heroInner {
+    grid-template-columns: 1fr;
+    width: min(100% - 40px, 560px);
+    gap: 46px;
+    padding-block: 58px 64px;
+  }
+
+  .heroMeta {
+    margin-bottom: 22px;
+  }
+
+  .heroTitle {
+    max-width: 8ch;
+    font-size: clamp(52px, 16vw, 72px);
+  }
+
+  .heroStatement {
+    margin-top: 28px;
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .heroBody {
+    font-size: 16px;
+  }
+
+  .heroActions {
+    display: grid;
+  }
+
+  .heroPrimaryAction,
+  .heroSecondaryAction {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .heroVisual {
+    width: 100%;
+  }
+
+  .heroImageFrame {
+    aspect-ratio: 4 / 4.6;
+  }
+
+  .heroImageCaption {
+    align-items: flex-start;
+  }
+
+  .sectionInner,
+  .whyInner {
+    width: min(100% - 40px, 560px);
+  }
+
+  .pathwaysSection {
+    padding-block: 72px;
+  }
+
+  .pathwaysHeader,
+  .whyHeader {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .pathwaysHeader {
+    margin-bottom: 48px;
+  }
+
+  .pathwaysTitle {
+    font-size: clamp(36px, 10vw, 46px);
+  }
+
+  .pathwaysIntro {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .pathwayRow,
+  .pathwayRowActive {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    border-radius: 22px;
+  }
+
+  .pathwayToggle {
+    grid-template-columns: 50px minmax(0, 1fr) 44px;
+    gap: 16px;
+    min-height: 108px;
+    padding: 22px 20px;
+  }
+
+  .pathwayIcon {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+  }
+
+  .pathwayIcon svg { width: 38px; height: 38px; }
+
+  .pathwayName {
+    font-size: 23px;
+  }
+
+  .pathwayDescription {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 14px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .pathwayRowActive .pathwayDescription {
+    display: block;
+    overflow: visible;
+  }
+
+  .pathwayArrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pathwayPanel {
+    padding: 0 20px 20px;
+  }
+
+  .pathwayImage {
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .whySection {
+    min-height: auto;
+    padding-block: 72px;
+  }
+
+  .whyTitle {
+    max-width: 11ch;
+    font-size: clamp(38px, 10vw, 46px);
+  }
+
+  .whyIntro {
+    font-size: 16px;
+    line-height: 1.62;
+  }
+
+  .benefitsGrid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    margin-top: 56px;
+  }
+
+  .benefit {
+    grid-template-columns: 56px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+
+  .benefitIcon {
+    grid-row: 1 / span 2;
+    width: 48px;
+    height: 48px;
+    margin: 2px 0 0;
+    border-radius: 14px;
+  }
+
+  .benefitIcon svg { width: 28px; height: 28px; }
+
+  .benefit h3 {
+    font-size: 24px;
+  }
+
+  .benefit p {
+    margin-top: 8px;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .credentialCard {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin-top: 48px;
+    padding: 24px;
+  }
+
+  .credentialAction h3 {
+    font-size: 27px;
+  }
+
+  .consultButton {
+    width: 100%;
+    min-height: 56px;
+    margin-top: 20px;
+  }
+
+  .credentials {
+    text-align: center;
+  }
+
+  .credentialsRow {
+    justify-content: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .fearFreeLogo {
+    width: 84px;
+    height: 54px;
+  }
+
+  .ckuLogo {
+    width: 58px;
+    height: 58px;
+  }
+
+  .chrisLogo {
+    width: 102px;
+    height: 50px;
+  }
+
+  .credentialsNote {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .revealVisible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .heroCopy,
+  .heroVisual {
+    animation: none;
+  }
+
+  .heroPrimaryAction,
+  .heroSecondaryAction,
+  .pathwayRow,
+  .consultButton {
+    transition: none;
+  }
+}

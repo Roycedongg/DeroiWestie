@@ -126,11 +126,11 @@ export type ServiceItem = {
 };
 
 const CATEGORY_DEFAULT_THUMB: Partial<Record<ServiceCategory, string>> = {
-  "Hand Stripping": "/services/thumbs/handstrip.jpg",
-  Maintenance: "/services/thumbs/maintenance.jpg",
-  "Full Grooming": "/services/thumbs/fullgroom.jpg",
-  "Bath & Tidy": "/services/thumbs/bath.jpg",
-  Puppy: "/services/thumbs/puppy.jpg",
+  "Hand Stripping": "/services/thumbs/handstrip-20261029.jpg",
+  Maintenance: "/services/thumbs/maintenance-20261029.jpg",
+  "Full Grooming": "/services/thumbs/fullgroom-20261029.jpg",
+  "Bath & Tidy": "/services/thumbs/bath-20261029.jpg",
+  Puppy: "/services/thumbs/puppy-20261029.jpg",
   // Add-ons intentionally no default image
 };
 
@@ -151,7 +151,7 @@ const rawServices: ServiceItem[] = [
       en: ["Show-level hand stripping and silhouette shaping", "Method adjusted to coat condition", "Terrier special finishing"],
     },
 
-    image: "/services/thumbs/handstrip.jpg",
+    image: "/services/thumbs/handstrip-20261029.jpg",
 
     recommendedFor: {
       zh: ["西高地等刚毛梗犬", "第一次到店 / 毛况复杂", "需要重建轮廓与毛质"],

@@ -18,17 +18,18 @@ export function getSiteUrl() {
 }
 
 export const SITE = {
-  name: "DeRoi Westie",
-  defaultTitle: "DeRoi Westie | Pet Grooming in Burnaby, BC",
+  name: "DeRoi Grooming",
+  kennelName: "DeRoi Westie Kennel",
+  defaultTitle: "DeRoi Grooming | All-Breed Pet Grooming in Burnaby, BC",
   defaultDescription:
-    "DeRoi Westie offers pet grooming in Burnaby, BC, including hand stripping, bath and tidy, full grooming, and Westie-focused coat care.",
+    "DeRoi Grooming offers all-breed pet grooming in Burnaby, BC, including hand stripping, bath and tidy, full grooming, and long-term coat care.",
   email: "deroiwestie@gmail.com",
   location: "Burnaby / Vancouver, BC, Canada",
   areaServed: ["Burnaby, BC", "Vancouver, BC"],
   bookingUrl:
     "https://app.squareup.com/appointments/book/lhf1g98g1x9daw/LH9X6X2DRC5N8/start",
   socialLinks: [
-    "https://instagram.com/_rroyce.d",
+    "https://instagram.com/deroigrooming",
     "https://www.xiaohongshu.com/user/profile/W502966909",
     "https://www.facebook.com/yijuan.dong.16",
   ],

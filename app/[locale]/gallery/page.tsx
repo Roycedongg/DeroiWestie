@@ -68,7 +68,7 @@ async function loadGallery(locale: "zh" | "en"): Promise<GalleryItem[]> {
       items.push({
         id: `${c.dir}-${base}`,
         src,
-        alt: `DeRoi Westie - ${label}`,
+        alt: `DeRoi Westie Kennel - ${label}`,
         category: c.category,
         title: titleFromFilename(file),
       });
@@ -81,9 +81,10 @@ async function loadGallery(locale: "zh" | "en"): Promise<GalleryItem[]> {
 export default async function GalleryPage({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = params.locale === "en" ? "en" : "zh";
+  const { locale: rawLocale } = await params;
+  const locale = rawLocale === "en" ? "en" : "zh";
   const items = await loadGallery(locale);
 
   return <GalleryClient items={items} locale={locale} />;

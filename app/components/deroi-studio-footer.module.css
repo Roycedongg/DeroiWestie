@@ -1,0 +1,275 @@
+.footer {
+  overflow: hidden;
+  border-top: 1px solid rgba(234, 246, 231, 0.12);
+  background: #07140d;
+  color: #f7fbf5;
+  padding: clamp(64px, 7vw, 104px) clamp(20px, 3vw, 40px) 28px;
+}
+
+.topGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 0.85fr;
+  gap: clamp(36px, 5vw, 72px);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-bottom: clamp(64px, 7vw, 100px);
+}
+
+.identity {
+  display: flex;
+  min-height: 270px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.emailBlock p,
+.groupLabel {
+  margin: 0 0 16px;
+  color: #87a08d;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.groupLabel::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  background: #78b779;
+  content: "";
+}
+
+.emailBlock a {
+  color: #f7fbf5;
+  font-size: 15px;
+  text-decoration-color: #78b779;
+  text-underline-offset: 5px;
+}
+
+.linkList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkList a,
+.linkList button {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f7fbf5;
+  font-family: Georgia, var(--font-cjk-serif), "Songti SC", "STSong", serif;
+  font-size: clamp(27px, 2.5vw, 42px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 180ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.linkList a:hover,
+.linkList button:hover {
+  color: #9ed39e;
+  transform: translateX(10px);
+}
+
+.linkList a:focus-visible,
+.linkList button:focus-visible,
+.emailBlock a:focus-visible {
+  outline: 2px solid #b7e5b5;
+  outline-offset: 5px;
+}
+
+.statement {
+  align-self: end;
+  color: #9fb3a3;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.statement p {
+  margin: 0;
+}
+
+.brandFrame {
+  position: relative;
+  max-width: 1440px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid rgba(234, 246, 231, 0.18);
+}
+
+.corner {
+  position: absolute;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.cornerTopLeft { top: -1px; left: -1px; border-top: 2px solid #eaf6e7; border-left: 2px solid #eaf6e7; }
+.cornerTopRight { top: -1px; right: -1px; border-top: 2px solid #eaf6e7; border-right: 2px solid #eaf6e7; }
+.cornerBottomLeft { bottom: -1px; left: -1px; border-bottom: 2px solid #eaf6e7; border-left: 2px solid #eaf6e7; }
+.cornerBottomRight { right: -1px; bottom: -1px; border-right: 2px solid #eaf6e7; border-bottom: 2px solid #eaf6e7; }
+
+.locationBar {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  border-bottom: 1px solid rgba(234, 246, 231, 0.1);
+  padding: 15px 20px;
+  color: #87a08d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.locationBar span:last-child {
+  color: #f7fbf5;
+  font-variant-numeric: tabular-nums;
+}
+
+.brandWord {
+  display: flex;
+  min-height: clamp(190px, 29vw, 420px);
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: rgba(234, 246, 231, 0.86);
+  font-size: clamp(112px, 27vw, 400px);
+  line-height: 0.78;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.bottomBar {
+  display: flex;
+  max-width: 1440px;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 28px auto 0;
+  border-top: 1px dashed rgba(234, 246, 231, 0.18);
+  padding-top: 22px;
+  color: #78907e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bottomBar p { margin: 0; }
+
+.wechatDialog {
+  width: min(92vw, 460px);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 16px;
+  color: #132219;
+  background: #fbfcf8;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .48);
+}
+
+.wechatDialog::backdrop {
+  background: rgba(3, 13, 8, .82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.wechatPanel { padding: 18px; }
+
+.wechatHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 2px 2px 16px;
+}
+
+.wechatHeading p {
+  margin: 0;
+  font-family: Georgia, var(--font-cjk-serif), "Songti SC", "STSong", serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.wechatHeading span {
+  display: block;
+  margin-top: 4px;
+  color: #607866;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.wechatHeading button {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #b8c9ba;
+  border-radius: 50%;
+  background: transparent;
+  color: #132219;
+  font: inherit;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.wechatHeading button span { margin: 0; color: inherit; font-size: inherit; line-height: 1; }
+.wechatHeading button:hover { color: #eaf6e7; background: #315b42; }
+.wechatHeading button:focus-visible { outline: 3px solid #78b779; outline-offset: 3px; }
+
+.wechatQr {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(92vh - 150px);
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.wechatHint {
+  margin: 13px 0 0;
+  color: #526958;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .topGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .identity { min-height: 220px; }
+}
+
+@media (max-width: 600px) {
+  .footer { padding-inline: 20px; }
+  .topGrid { grid-template-columns: 1fr; gap: 48px; }
+  .identity { min-height: 180px; }
+  .linkList a,
+  .linkList button { font-size: 34px; }
+  .statement { align-self: start; }
+  .locationBar { flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .brandWord { min-height: 150px; font-size: clamp(88px, 28vw, 130px); }
+  .bottomBar { flex-direction: column; line-height: 1.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linkList a,
+  .linkList button { transition: none; }
+  .linkList a:hover,
+  .linkList button:hover { transform: none; }
+}

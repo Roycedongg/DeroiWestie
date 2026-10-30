@@ -1,0 +1,140 @@
+.page {
+  --forest: #07140d;
+  --ink: #132219;
+  --mint: #eaf6e7;
+  --paper: #fbfcf8;
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.hero {
+  color: var(--mint);
+  background: var(--forest);
+  padding: clamp(5rem, 11vw, 9rem) 1.25rem clamp(4rem, 8vw, 7rem);
+}
+
+.heroInner,
+.archive {
+  width: min(100%, 1170px);
+  margin: 0 auto;
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(22rem, .9fr);
+  align-items: end;
+  gap: clamp(3rem, 7vw, 7rem);
+}
+
+.hero h1 {
+  max-width: 10ch;
+  font-family: var(--font-knewave), var(--font-cjk-display), var(--font-heading), cursive;
+  font-size: clamp(3.75rem, 9vw, 7.5rem);
+  font-weight: 400;
+  line-height: .88;
+  letter-spacing: -.04em;
+}
+
+.hero p {
+  max-width: 44rem;
+  margin: 0 0 .35rem;
+  color: #cfe0d2;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.75;
+}
+
+.archive { padding: clamp(4rem, 7vw, 6rem) 1.25rem clamp(6rem, 8vw, 8rem); }
+
+.filters {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #b8c9ba;
+}
+
+.filterGroup { min-width: 0; }
+.filterLabel { display: block; margin-bottom: .75rem; color: #486451; font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.yearRail { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; }
+.yearRail::-webkit-scrollbar { display: none; }
+.filterButton,
+.filterActive {
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #35503d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filterActive { color: var(--mint); background: var(--forest); }
+.filterButton:hover { background: var(--mint); }
+.filterButton:focus-visible,
+.filterActive:focus-visible,
+.dogFilter select:focus-visible,
+.cardToggle:focus-visible,
+.thumbnails button:focus-visible,
+.lightbox button:focus-visible { outline: 3px solid #78b779; outline-offset: 4px; }
+.dogFilter select { min-width: 10rem; min-height: 44px; border: 1px solid #9eb3a2; border-radius: 12px; background: transparent; color: var(--ink); padding: .65rem 2.5rem .65rem .85rem; font: inherit; font-weight: 700; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(4rem, 6vw, 5.5rem) clamp(2rem, 4vw, 4rem); margin-top: clamp(3.25rem, 5.5vw, 4.5rem); align-items: start; }
+.card:nth-child(even) { margin-top: clamp(1.5rem, 3.5vw, 3rem); }
+.cardToggle { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.cover { position: relative; display: block; overflow: hidden; border-radius: 16px; background: #dce9da; }
+.tall .cover { aspect-ratio: 4 / 4.75; }
+.short .cover { aspect-ratio: 4 / 3.8; }
+.highlight .cover { outline: 1px solid #719078; outline-offset: 7px; }
+.coverImage { object-fit: cover; transition: transform .65s cubic-bezier(.16,1,.3,1); }
+.cardToggle:hover .coverImage { transform: scale(1.035) rotate(.7deg); }
+.cardHeading { display: block; padding-top: 1.5rem; }
+.cardTitle { font-family: var(--font-knewave), var(--font-cjk-display), var(--font-heading), cursive; font-size: clamp(1.85rem, 3vw, 3rem); line-height: 1.02; letter-spacing: -.025em; }
+.year { margin-left: .45rem; color: #69806f; font-size: clamp(1rem, 1.7vw, 1.35rem); font-weight: 700; }
+.meta,
+.summary,
+.toggleText { display: block; }
+.meta { margin-top: .65rem; color: #55705e; font-size: .83rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
+.summary { margin-top: .55rem; font-size: 1rem; line-height: 1.55; }
+.toggleText { margin-top: 1rem; color: #315b42; font-size: .88rem; font-weight: 800; text-decoration: underline; text-underline-offset: .25em; }
+.details { margin-top: 1.5rem; padding: clamp(1.25rem, 3vw, 2rem); border-radius: 16px; background: var(--mint); }
+.detailCopy h2 { font-family: Georgia, var(--font-cjk-serif), "Songti SC", serif; font-size: 1.35rem; }
+.detailCopy ul { margin: 1rem 0 0; padding-left: 1.15rem; color: #334c3a; }
+.detailCopy li + li { margin-top: .6rem; }
+.judge { margin-top: 1.5rem; color: #46614d; line-height: 1.65; }
+.thumbnails { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1.5rem; }
+.thumbnails button { position: relative; min-height: 92px; overflow: hidden; border: 0; border-radius: 12px; background: #cfdccc; cursor: zoom-in; }
+.thumbnailImage { object-fit: cover; }
+.empty { margin-top: 4rem; padding: 4rem 1rem; border-top: 1px solid #b8c9ba; color: #55705e; text-align: center; }
+.lightbox { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(3, 13, 8, .94); }
+.lightboxImage { position: relative; width: min(88vw, 1100px); height: min(82vh, 820px); }
+.contain { object-fit: contain; }
+.lightboxClose,
+.lightboxNav { position: absolute; z-index: 2; min-width: 48px; min-height: 48px; border: 1px solid rgba(234,246,231,.45); border-radius: 999px; background: rgba(7,20,13,.75); color: var(--mint); font-size: 1.4rem; cursor: pointer; }
+.lightboxClose { top: 1.25rem; right: 1.25rem; }
+.lightboxNav { top: 50%; transform: translateY(-50%); }
+.lightboxPrev { left: 1.25rem; }
+.lightboxNext { right: 1.25rem; }
+
+@media (max-width: 767px) {
+  .hero { padding-top: 4.5rem; }
+  .heroInner { grid-template-columns: 1fr; gap: 2rem; }
+  .hero h1 { font-size: clamp(3.5rem, 18vw, 5rem); }
+  .hero p { margin: 0; }
+  .archive { padding-inline: 1rem; }
+  .filters { align-items: stretch; flex-direction: column; gap: 1.25rem; }
+  .dogFilter select { width: 100%; }
+  .grid { grid-template-columns: 1fr; gap: 3.75rem; }
+  .card:nth-child(even) { margin-top: 0; }
+  .tall .cover,
+  .short .cover { aspect-ratio: 4 / 4.5; }
+  .thumbnails { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lightboxNav { top: auto; bottom: 1.25rem; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverImage { transition: none; }
+  .cardToggle:hover .coverImage { transform: none; }
+}

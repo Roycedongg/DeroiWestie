@@ -6,8 +6,8 @@ import { kennelDogs, type Locale, type KennelDog } from "@/data/kennelDogs";
 type Params = { locale: Locale };
 
 export const metadata: Metadata = {
-  title: "DeRoi Westie | Kennel",
-  description: "DeRoi Westie kennel dogs — studs & brood bitches.",
+  title: "DeRoi Westie Kennel | Studs & Brood Bitches",
+  description: "DeRoi Westie Kennel dogs — studs & brood bitches.",
 };
 
 function getText(locale: Locale) {
@@ -140,7 +140,7 @@ export default async function KennelPage({
   const bitches = kennelDogs.filter((d) => d.sex === "female");
 
   return (
-    <div className="bg-brand">
+    <div className="inner-editorial inner-kennel bg-brand">
       <main className="mx-auto max-w-6xl px-4 py-10 md:py-14 space-y-12">
         <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div className="space-y-3">

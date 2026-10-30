@@ -21,12 +21,12 @@ export async function generateMetadata({
   return {
     title:
       locale === "zh"
-        ? "About DeRoi Westie | Burnaby / Vancouver 宠物美容"
-        : "About DeRoi Westie | Pet Grooming in Burnaby & Vancouver",
+        ? "About DeRoi Grooming | Burnaby / Vancouver 宠物美容"
+        : "About DeRoi Grooming | Pet Grooming in Burnaby & Vancouver",
     description:
       locale === "zh"
-        ? "了解 DeRoi Westie：我们提供 Burnaby / Vancouver 宠物美容、梗犬手拔毛、全犬种洗护与造型服务，并坚持 fear-free、专业、长期护理导向。"
-        : "Learn about DeRoi Westie, offering pet grooming in Burnaby and Vancouver, including terrier hand stripping, all breed grooming, and fear-free professional handling.",
+        ? "了解 DeRoi Grooming：我们提供 Burnaby / Vancouver 宠物美容、梗犬手拔毛、全犬种洗护与造型服务，并坚持 fear-free、专业、长期护理导向。"
+        : "Learn about DeRoi Grooming, offering pet grooming in Burnaby and Vancouver, including terrier hand stripping, all-breed grooming, and fear-free professional handling.",
     alternates: {
       canonical: `${siteUrl}/${locale}/about`,
       languages: {
@@ -75,11 +75,11 @@ export default async function AboutPage({
 
   const copy = {
     eyebrow: "ABOUT",
-    title: t(locale, "关于 DeRoi Westie", "About DeRoi Westie"),
+    title: t(locale, "关于 DeRoi Grooming", "About DeRoi Grooming"),
     intro: t(
       locale,
-      "DeRoi Westie 位于 Burnaby / Vancouver, BC，提供宠物美容服务，重点包括梗犬手拔毛、全犬种洗护与造型，以及更稳定、更低压力的护理流程。",
-      "DeRoi Westie is based in Burnaby and Vancouver, BC, offering pet grooming that includes terrier hand stripping, all breed grooming, and a more stable, low-stress care process."
+      "DeRoi Grooming 位于 Burnaby / Vancouver, BC，提供宠物美容服务，重点包括梗犬手拔毛、全犬种洗护与造型，以及更稳定、更低压力的护理流程。",
+      "DeRoi Grooming is based in Burnaby and Vancouver, BC, offering pet grooming that includes terrier hand stripping, all-breed grooming, and a more stable, low-stress care process."
     ),
     body1Title: t(locale, "我们的重点", "What We Focus On"),
     body1: t(
@@ -110,12 +110,11 @@ export default async function AboutPage({
   };
 
   return (
-    <div className="min-h-screen bg-brand">
+    <div className="inner-editorial inner-about min-h-screen bg-brand">
       <section className="border-b border-white/10 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.18),_transparent_55%)]">
         <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
           <div className="max-w-4xl">
-            <p className="text-xs font-semibold tracking-[0.28em] text-brand-200">{copy.eyebrow}</p>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight text-white md:text-6xl">
+            <h1 className="text-4xl font-bold tracking-tight text-white md:text-6xl">
               {copy.title}
             </h1>
             <p className="mt-6 max-w-3xl text-base leading-8 text-brand-100/90 md:text-lg">

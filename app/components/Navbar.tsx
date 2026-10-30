@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
+import { useState } from "react";
+import { SITE } from "@/lib/site";
+import DeRoiWordmark from "./DeRoiWordmark";
 
 export type Locale = "zh" | "en";
 
@@ -17,6 +21,7 @@ const NAV = [
 
 export default function Navbar({ locale }: { locale?: Locale }) {
   const pathname = usePathname() || "/zh";
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const persistLocale = (nextLocale: Locale) => {
     document.cookie = `preferred-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -35,14 +40,15 @@ export default function Navbar({ locale }: { locale?: Locale }) {
   const enHref = `/en${rest || ""}`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07140d]/95 text-white backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1170px] items-center justify-between gap-3 px-5 py-3">
         {/* Brand */}
-        <Link href={`/${activeLocale}`} className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl border border-zinc-800 bg-zinc-900" />
-          <div className="leading-tight">
-            <div className="text-sm font-semibold text-white">DeRoi Westie</div>
-            <div className="text-[11px] text-zinc-400">Kennel & Grooming Studio</div>
+        <Link href={`/${activeLocale}`} className="flex items-center gap-3" aria-label={`${SITE.name} — ${isEn ? "Home" : "首页"}`}>
+          <DeRoiWordmark />
+          <div className="hidden leading-tight min-[430px]:block">
+            <div className="text-[11px] text-[#b9cabc]">
+              {isEn ? "All-Breed Studio · Westie Kennel" : "全犬种美容 · 西高地犬舍"}
+            </div>
           </div>
         </Link>
 
@@ -52,7 +58,7 @@ export default function Navbar({ locale }: { locale?: Locale }) {
             <Link
               key={item.href}
               href={`/${activeLocale}${item.href}`}
-              className="text-sm font-medium text-zinc-200 hover:text-white"
+              className="rounded-md px-1 py-2 text-sm font-medium text-[#d9e5dc] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b7e5b5]"
             >
               {isEn ? item.en : item.zh}
             </Link>
@@ -67,7 +73,7 @@ export default function Navbar({ locale }: { locale?: Locale }) {
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
               activeLocale === "zh"
                 ? "bg-white text-zinc-900"
-                : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                : "border border-white/20 text-[#d9e5dc] hover:bg-white/10"
             }`}
           >
             ZH
@@ -78,27 +84,42 @@ export default function Navbar({ locale }: { locale?: Locale }) {
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
               activeLocale === "en"
                 ? "bg-white text-zinc-900"
-                : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                : "border border-white/20 text-[#d9e5dc] hover:bg-white/10"
             }`}
           >
             EN
           </Link>
+          <button
+            type="button"
+            className="ml-1 grid min-h-11 min-w-11 place-items-center rounded-xl border border-white/20 text-[#eaf6e7] md:hidden"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
+            aria-label={mobileOpen ? (isEn ? "Close menu" : "关闭菜单") : (isEn ? "Open menu" : "打开菜单")}
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            {mobileOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
       {/* Mobile nav */}
-      <div className="border-t border-zinc-800 bg-zinc-950 md:hidden">
-        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-2">
+      <div
+        id="mobile-navigation"
+        hidden={!mobileOpen}
+        className="border-t border-white/10 bg-[#07140d] md:hidden"
+      >
+        <nav className="mx-auto grid max-w-[1170px] grid-cols-2 gap-x-5 px-5 py-4" aria-label={isEn ? "Mobile navigation" : "手机导航"}>
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={`/${activeLocale}${item.href}`}
-              className="whitespace-nowrap rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-11 items-center border-b border-white/10 py-3 text-sm font-semibold text-[#d9e5dc] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7e5b5]"
             >
               {isEn ? item.en : item.zh}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
     </header>
   );

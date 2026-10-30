@@ -140,7 +140,7 @@ export default function GalleryClient({
     tracking.current = true;
   };
 
-  const onTouchMove = (_e: React.TouchEvent) => {
+  const onTouchMove = () => {
     if (!tracking.current) return;
   };
 
@@ -169,12 +169,11 @@ export default function GalleryClient({
   };
 
   return (
-    <div className="min-h-screen bg-brand">
+    <div className="inner-editorial inner-gallery min-h-screen bg-brand">
       <section className="mx-auto max-w-6xl px-4 py-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-brand-200">{t.pageTag}</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white md:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">
               {t.title}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-brand-100/90">{t.desc}</p>
@@ -210,18 +209,18 @@ export default function GalleryClient({
           })}
         </div>
 
-        <div className="mt-8 rounded-3xl bg-white/90 backdrop-blur shadow-soft ring-1 ring-black/5 p-4 md:p-6">
+        <div className="mt-8 p-0">
           {filtered.length === 0 ? (
             <div className="py-16 text-center text-sm text-ink-600">{t.empty}</div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((it) => (
+            <div className="gallery-editorial-grid">
+              {filtered.map((it, index) => (
                 <button
                   key={it.id}
                   onClick={() => setLightboxId(it.id)}
-                  className="w-full overflow-hidden rounded-2xl border border-ink-200 bg-white text-left shadow-sm transition hover:shadow-md"
+                  className={`gallery-editorial-card gallery-card-${index % 6} w-full overflow-hidden text-left transition`}
                 >
-                  <div className="relative aspect-[4/5] w-full bg-ink-50">
+                  <div className="gallery-editorial-image relative w-full bg-ink-50">
                     <Image
                       src={it.src}
                       alt={it.alt}

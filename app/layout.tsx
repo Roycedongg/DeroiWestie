@@ -1,8 +1,14 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Nunito, Quicksand } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next"
+import {
+  Noto_Sans_SC,
+  Noto_Serif_SC,
+  Nunito,
+  Quicksand,
+  ZCOOL_XiaoWei,
+} from "next/font/google";
 import { SITE, getSiteUrl } from "@/lib/site";
+import { knewave, shangShouShuLanTi } from "./fonts";
 
 const nunito = Nunito({
   subsets: ["latin"],
@@ -14,6 +20,27 @@ const quicksand = Quicksand({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
   variable: "--font-heading",
+});
+
+const notoSansSc = Noto_Sans_SC({
+  weight: "variable",
+  variable: "--font-cjk-body",
+  display: "swap",
+  preload: false,
+});
+
+const notoSerifSc = Noto_Serif_SC({
+  weight: "variable",
+  variable: "--font-cjk-serif",
+  display: "swap",
+  preload: false,
+});
+
+const zcoolXiaoWei = ZCOOL_XiaoWei({
+  weight: "400",
+  variable: "--font-cjk-display",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -30,7 +57,8 @@ export const metadata: Metadata = {
     "dog grooming Burnaby BC",
     "hand stripping Burnaby",
     "Westie grooming Burnaby",
-    "DeRoi Westie",
+    "DeRoi Grooming",
+    "DeRoi Westie Kennel",
   ],
   openGraph: {
     type: "website",
@@ -51,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN" suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${nunito.variable} ${quicksand.variable} min-h-screen bg-brand text-zinc-100 antialiased`}
+        className={`${nunito.variable} ${quicksand.variable} ${knewave.variable} ${notoSansSc.variable} ${notoSerifSc.variable} ${zcoolXiaoWei.variable} ${shangShouShuLanTi.variable} min-h-screen bg-brand text-zinc-100 antialiased`}
       >
         {children}
       </body>

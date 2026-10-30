@@ -104,8 +104,8 @@ export default function PlacementPage() {
       title: t(locale, "幼犬领养申请", "Puppy Adoption Application"),
       subtitle: t(
         locale,
-        "DeRoi Westie 是一个以品质、健康与长期责任为核心的小型犬舍。我们并不按照“先到先得”的方式安排领养。提交此表格不代表一定会有幼犬可供领养。",
-        "DeRoi Westie is a small, quality-focused kennel. Puppy adoption is not first-come, first-served. Submitting this form does not guarantee availability."
+        "DeRoi Westie Kennel 是一个以品质、健康与长期责任为核心的小型犬舍。我们并不按照“先到先得”的方式安排领养。提交此表格不代表一定会有幼犬可供领养。",
+        "DeRoi Westie Kennel is a small, quality-focused kennel. Puppy adoption is not first-come, first-served. Submitting this form does not guarantee availability."
       ),
       submit: t(locale, "提交申请", "Submit Application"),
       sending: t(locale, "正在提交…", "Submitting…"),
@@ -171,11 +171,10 @@ export default function PlacementPage() {
     fieldErrors[key] ? "border-red-300 focus:border-red-400" : "border-zinc-200 focus:border-zinc-300";
 
   return (
-    <div className="min-h-screen bg-brand">
+    <div className="inner-editorial inner-placement min-h-screen bg-brand">
       <section className="mx-auto max-w-6xl px-4 py-10">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold tracking-wide text-zinc-300">{ui.eyebrow}</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white md:text-3xl">{ui.title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">{ui.title}</h1>
           <p className="mt-2 text-sm text-zinc-300">{ui.subtitle}</p>
         </div>
 
@@ -455,7 +454,7 @@ export default function PlacementPage() {
 
               <div>
                 <label className="text-xs font-semibold text-zinc-700">
-                  {t(locale, "为什么选择 DeRoi Westie？", "Why DeRoi Westie?")} <span className="text-red-500">*</span>
+                  {t(locale, "为什么选择 DeRoi Westie Kennel？", "Why DeRoi Westie Kennel?")} <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={state.whyDeroi}
