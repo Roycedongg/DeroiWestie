@@ -1,0 +1,27 @@
+.frame { min-height: inherit; }
+
+@media (max-width: 767px) {
+  .frame {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .frame {
+    animation: mobile-page-in 620ms cubic-bezier(.16, 1, .3, 1) both;
+    transform-origin: 50% 0;
+  }
+}
+
+@keyframes mobile-page-in {
+  from {
+    opacity: .76;
+    clip-path: inset(0 0 14px 0);
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+    transform: none;
+  }
+}

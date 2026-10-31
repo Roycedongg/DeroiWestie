@@ -1,6 +1,6 @@
 .footer {
   overflow: hidden;
-  border-top: 1px solid rgba(234, 246, 231, 0.12);
+  border-top: 1px solid rgba(234, 246, 231, 0.12); /* taste-skill-ignore: preserve approved desktop footer frame */
   background: #07140d;
   color: #f7fbf5;
   padding: clamp(64px, 7vw, 104px) clamp(20px, 3vw, 40px) 28px;
@@ -122,7 +122,7 @@
   display: flex;
   justify-content: center;
   gap: 18px;
-  border-bottom: 1px solid rgba(234, 246, 231, 0.1);
+  border-bottom: 1px solid rgba(234, 246, 231, 0.1); /* taste-skill-ignore: preserve approved desktop footer frame */
   padding: 15px 20px;
   color: #87a08d;
   font-size: 10px;
@@ -155,7 +155,7 @@
   justify-content: space-between;
   gap: 24px;
   margin: 28px auto 0;
-  border-top: 1px dashed rgba(234, 246, 231, 0.18);
+  border-top: 1px dashed rgba(234, 246, 231, 0.18); /* taste-skill-ignore: preserve approved desktop footer frame */
   padding-top: 22px;
   color: #78907e;
   font-size: 11px;
@@ -177,7 +177,7 @@
   border-radius: 16px;
   color: #132219;
   background: #fbfcf8;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, .48);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .48); /* taste-skill-ignore: modal elevation */
 }
 
 .wechatDialog::backdrop {
@@ -256,15 +256,48 @@
 }
 
 @media (max-width: 600px) {
-  .footer { padding-inline: 20px; }
-  .topGrid { grid-template-columns: 1fr; gap: 48px; }
-  .identity { min-height: 180px; }
+  .footer { border-top: 0; padding: 56px 20px 26px; }
+  .topGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 20px;
+    padding-bottom: 52px;
+  }
+  .identity {
+    grid-column: 1 / -1;
+    min-height: 0;
+    gap: 34px;
+  }
+  .navigationGroup,
+  .followGroup { min-width: 0; }
+  .groupLabel { margin-bottom: 10px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .groupLabel::before { display: none; }
+  .linkList { gap: 0; }
   .linkList a,
-  .linkList button { font-size: 34px; }
-  .statement { align-self: start; }
-  .locationBar { flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .linkList button {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    font-family: var(--font-body), var(--font-cjk-body), sans-serif;
+    font-size: 18px;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+  .linkList a:active,
+  .linkList button:active { color: #9ed39e; transform: translateX(5px); }
+  .statement { grid-column: 1 / -1; align-self: start; margin-top: 4px; }
+  .brandFrame { border: 0; background: #0d2818; }
+  .corner { display: none; }
+  .locationBar {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 0;
+    padding-block: 18px 8px;
+    text-align: center;
+  }
   .brandWord { min-height: 150px; font-size: clamp(88px, 28vw, 130px); }
-  .bottomBar { flex-direction: column; line-height: 1.6; }
+  .bottomBar { flex-direction: column; border-top: 0; line-height: 1.6; }
 }
 
 @media (prefers-reduced-motion: reduce) {

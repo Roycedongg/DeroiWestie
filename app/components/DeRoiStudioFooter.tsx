@@ -86,7 +86,7 @@ export default function DeRoiStudioFooter({ locale }: { locale: "zh" | "en" }) {
   ];
 
   return (
-    <footer className={styles.footer}>
+    <footer id="site-footer" className={styles.footer}>
       <div className={styles.topGrid}>
         <div className={styles.identity}>
           <DeRoiWordmark size="footer" />
@@ -96,7 +96,7 @@ export default function DeRoiStudioFooter({ locale }: { locale: "zh" | "en" }) {
           </div>
         </div>
 
-        <nav aria-label={isEn ? "Footer navigation" : "页尾导航"}>
+        <nav className={styles.navigationGroup} aria-label={isEn ? "Footer navigation" : "页尾导航"}>
           <p className={styles.groupLabel}>{isEn ? "Navigation" : "网站导航"}</p>
           <ul className={styles.linkList}>
             {navigation.map((item) => (
@@ -107,7 +107,7 @@ export default function DeRoiStudioFooter({ locale }: { locale: "zh" | "en" }) {
           </ul>
         </nav>
 
-        <div>
+        <div className={styles.followGroup}>
           <p className={styles.groupLabel}>{isEn ? "Follow" : "关注我们"}</p>
           <ul className={styles.linkList}>
             <li>

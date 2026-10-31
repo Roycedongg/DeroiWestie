@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
 import { SITE } from "@/lib/site";
 import DeRoiWordmark from "./DeRoiWordmark";
+import MobileNavigation from "./MobileNavigation";
 
 export type Locale = "zh" | "en";
 
@@ -19,9 +18,20 @@ const NAV = [
   { href: "/about", zh: "关于", en: "About" },
 ];
 
+const PAGE_LABELS: Record<string, { zh: string; en: string }> = {
+  "": { zh: "首页", en: "Home" },
+  services: { zh: "服务", en: "Services" },
+  results: { zh: "战绩", en: "Results" },
+  kennel: { zh: "犬舍", en: "Kennel" },
+  gallery: { zh: "作品集", en: "Gallery" },
+  contact: { zh: "联系", en: "Contact" },
+  about: { zh: "关于", en: "About" },
+  placement: { zh: "幼犬申请", en: "Puppy application" },
+  grooming: { zh: "美容管理", en: "Staff" },
+};
+
 export default function Navbar({ locale }: { locale?: Locale }) {
   const pathname = usePathname() || "/zh";
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const persistLocale = (nextLocale: Locale) => {
     document.cookie = `preferred-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -38,22 +48,29 @@ export default function Navbar({ locale }: { locale?: Locale }) {
   const rest = pathname.replace(/^\/(zh|en)(?=\/|$)/, "");
   const zhHref = `/zh${rest || ""}`;
   const enHref = `/en${rest || ""}`;
+  const routeKey = rest.split("/").filter(Boolean)[0] ?? "";
+  const currentPage = PAGE_LABELS[routeKey] ?? PAGE_LABELS[""];
+  const isPublicRoute = routeKey !== "grooming";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07140d]/95 text-white backdrop-blur-md">
+    <>
+    <header className="sticky top-0 z-50 bg-[#07140d] text-white">
       <div className="mx-auto flex max-w-[1170px] items-center justify-between gap-3 px-5 py-3">
         {/* Brand */}
-        <Link href={`/${activeLocale}`} className="flex items-center gap-3" aria-label={`${SITE.name} — ${isEn ? "Home" : "首页"}`}>
+        <Link href={`/${activeLocale}`} className="flex items-center gap-3" aria-label={`${SITE.name} — ${isEn ? currentPage.en : currentPage.zh}`}>
           <DeRoiWordmark />
-          <div className="hidden leading-tight min-[430px]:block">
+          <div className="hidden leading-tight xl:block">
             <div className="text-[11px] text-[#b9cabc]">
               {isEn ? "All-Breed Studio · Westie Kennel" : "全犬种美容 · 西高地犬舍"}
             </div>
           </div>
+          <span className="max-w-[7.5rem] truncate text-sm font-bold text-[#d9e5dc] md:hidden">
+            {isEn ? currentPage.en : currentPage.zh}
+          </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-4 md:flex lg:gap-6">
           {NAV.map((item) => (
             <Link
               key={item.href}
@@ -89,38 +106,10 @@ export default function Navbar({ locale }: { locale?: Locale }) {
           >
             EN
           </Link>
-          <button
-            type="button"
-            className="ml-1 grid min-h-11 min-w-11 place-items-center rounded-xl border border-white/20 text-[#eaf6e7] md:hidden"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-navigation"
-            aria-label={mobileOpen ? (isEn ? "Close menu" : "关闭菜单") : (isEn ? "Open menu" : "打开菜单")}
-            onClick={() => setMobileOpen((open) => !open)}
-          >
-            {mobileOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
-          </button>
         </div>
       </div>
-
-      {/* Mobile nav */}
-      <div
-        id="mobile-navigation"
-        hidden={!mobileOpen}
-        className="border-t border-white/10 bg-[#07140d] md:hidden"
-      >
-        <nav className="mx-auto grid max-w-[1170px] grid-cols-2 gap-x-5 px-5 py-4" aria-label={isEn ? "Mobile navigation" : "手机导航"}>
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={`/${activeLocale}${item.href}`}
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center border-b border-white/10 py-3 text-sm font-semibold text-[#d9e5dc] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7e5b5]"
-            >
-              {isEn ? item.en : item.zh}
-            </Link>
-          ))}
-        </nav>
-      </div>
     </header>
+    {isPublicRoute ? <MobileNavigation locale={activeLocale} /> : null}
+    </>
   );
 }

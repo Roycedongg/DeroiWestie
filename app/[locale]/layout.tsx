@@ -1,5 +1,6 @@
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/footer";
+import MobileRouteTransition from "@/app/components/MobileRouteTransition";
 import type { Metadata } from "next";
 import { getSiteUrl } from "@/lib/site";
 
@@ -36,7 +37,9 @@ export default async function LocaleLayout({
   return (
     <div lang={safeLocale === "zh" ? "zh-CN" : "en"} data-locale={safeLocale}>
       <Navbar locale={safeLocale} />
-      <main className="min-h-[calc(100vh-120px)]">{children}</main>
+      <main className="min-h-[calc(100vh-120px)]">
+        <MobileRouteTransition>{children}</MobileRouteTransition>
+      </main>
       <Footer locale={safeLocale} />
     </div>
   );
