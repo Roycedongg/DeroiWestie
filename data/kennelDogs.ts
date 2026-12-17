@@ -46,7 +46,7 @@ export const kennelDogs: KennelDog[] = [
   {
     id: "rollies- bitch-01",
     sex: "female",
-    name: { zh: "DeRoi Rollies on a Roll, CN CH, TH CH, BISS", en: "DeRoi Rollies on a Roll, CN CH, TH CH, BISS" },
+    name: { zh: "DeRoi Rollies on a Roll, CN GCH, CN CH, TH CH,INT CH BISS", en: "DeRoi Rollies on a Roll, CN CH, TH CH, BISS" },
     callName: { zh: "嘬嘬", en: "Rollies" },
     image: {
       src: "/kennel/rollies-bitch-01.jpg",
@@ -87,16 +87,16 @@ pedigree: {
 
     titles: {
       zh: [
-        "PBIS * 7",
+        "BIS * 22",
         "BPBIS * 7",
-        " BOB*23 / BIG *9",
+        " Multi BOB  / BIG ",
         "梗犬单独展BIS Specialty Best Terrier",
         "性格稳定，适合家庭与赛场",
       ],
       en: [
-       "PBIS * 7",
+       "PBIS * 22",
        "BPBIS * 7",
-        " BOB*23 / BIG *9",
+        "Multi BOB / BIG ",
         "Group 3 BISS - Specialty Best Terrier",
         "Stable temperament for ring & home (Sample)",
       ],

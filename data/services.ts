@@ -268,8 +268,8 @@ const rawServices: ServiceItem[] = [
       en: "A light session to help puppies get used to the grooming process and environment.",
     },
     details: {
-      zh: ["轻量清洁与整理", "熟悉站台与吹风", "降低紧张与压力"],
-      en: ["Light cleaning and tidy", "Table and dryer introduction", "Reduced stress and anxiety"],
+      zh: ["轻量清洁与整理", "熟悉站台与吹风", "降低紧张与压力","不包含洗澡&剃毛"],
+      en: ["Light cleaning and tidy", "Table and dryer introduction", "Reduced stress and anxiety","Bathing and cliping not included"],
     },
     badge: "New",
   },
@@ -277,8 +277,8 @@ const rawServices: ServiceItem[] = [
     id: "addon-nails",
     category: "Add-ons",
     title: {
-      zh: "加项：剪指甲,磨指甲,拔耳毛,淋巴按摩,开结",
-      en: "Add-on: Nails / Grinding / Ear Plucking / Lymph Massage / De-matting",
+      zh: "加项：剪指甲,磨指甲,拔耳毛,淋巴按摩,开结,刷牙",
+      en: "Add-on: Nails / Grinding / Ear Plucking / Lymph Massage / De-matting / Teeth brushing",
     },
     priceCAD: 15,
     durationMin: 10,
