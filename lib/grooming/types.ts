@@ -1,10 +1,5 @@
 export type GroomingStatus =
-  | "scheduled"
-  | "checked_in"
-  | "in_progress"
-  | "ready"
-  | "completed"
-  | "cancelled";
+  "scheduled" | "checked_in" | "in_progress" | "ready" | "completed" | "cancelled";
 
 export type GroomingCustomer = {
   id: string;
@@ -31,6 +26,8 @@ export type GroomingDog = {
 };
 
 export type GroomingSession = {
+  staff_ids?:string[];
+  collected_at?:string|null;
   id: string;
   dog_id: string;
   customer_id: string;
@@ -97,7 +94,8 @@ export type GroomingSessionBundle = {
 
 export type GroomingDogProfileSummary = {
   dog: GroomingDog;
-  customer: Pick<GroomingCustomer, "id" | "name" | "phone" | "email">;
+  historicalSquareIds?: string[];
+  customer: Pick<GroomingCustomer, "id" | "name" | "phone" | "email" | "square_customer_id">;
   sessionCount: number;
   latestSession: Pick<GroomingSession, "id" | "status" | "created_at" | "updated_at"> | null;
   photoCount: number;

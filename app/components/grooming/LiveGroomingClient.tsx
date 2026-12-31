@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GroomingPhoto, GroomingSessionBundle } from "@/lib/grooming/types";
 import { categoryLabel, formatDateTime, statusLabel } from "@/app/components/grooming/ui";
+import ReportLinks from "./ReportLinks";
 
 type LivePayload = GroomingSessionBundle & { ok?: boolean; error?: string };
 
 export default function LiveGroomingClient({ token }: { locale: "zh" | "en"; token: string }) {
-  const [bundle, setBundle] = useState<GroomingSessionBundle | null>(null);
+  const [bundle, setBundle] = useState<(GroomingSessionBundle & {published?:boolean}) | null>(null);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
@@ -51,6 +52,11 @@ export default function LiveGroomingClient({ token }: { locale: "zh" | "en"; tok
             当前状态：<span className="font-semibold text-white">{statusLabel(bundle.session.status)}</span>
             {lastUpdated ? ` · ${lastUpdated} 自动刷新` : ""}
           </p>
+          {!error && bundle.published && bundle.session.status === "completed" && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <ReportLinks token={token} />
+            </div>
+          )}
         </div>
       </section>
 

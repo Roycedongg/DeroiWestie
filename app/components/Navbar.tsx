@@ -50,6 +50,7 @@ export default function Navbar({ locale }: { locale?: Locale }) {
   const enHref = `/en${rest || ""}`;
   const routeKey = rest.split("/").filter(Boolean)[0] ?? "";
   const currentPage = PAGE_LABELS[routeKey] ?? PAGE_LABELS[""];
+  if (/^\/grooming\/(staff|dogs)(\/|$)/.test(rest)) return null;
   const isPublicRoute = routeKey !== "grooming";
 
   return (

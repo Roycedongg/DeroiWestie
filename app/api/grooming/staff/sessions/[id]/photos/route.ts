@@ -1,12 +1,12 @@
-import { requireStaff } from "@/lib/grooming/auth";
+import { visitAccess } from "@/lib/grooming/auth";
 import { fail, ok } from "@/lib/grooming/api-helpers";
 import { addPhoto } from "@/lib/grooming/repository";
 import { syncGroomingSessionToSquare } from "@/lib/grooming/square-sync";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireStaff();
     const { id } = await params;
+    await visitAccess(id, "visits");
     const formData = await req.formData();
     const file = formData.get("file");
     if (!(file instanceof File)) throw new Error("Photo file is required");

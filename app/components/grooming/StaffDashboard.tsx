@@ -1,473 +1,492 @@
 "use client";
-
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { GroomingDog, GroomingDogProfileSummary, GroomingSession, SquareBookingSummary } from "@/lib/grooming/types";
-import { buttonClass, formatDateTime, inputClass, outlineButtonClass, statusLabel } from "@/app/components/grooming/ui";
+import Image from "next/image";
+import { CalendarDays, ChevronRight, Plus, Scissors, ArrowRight, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { StaffPanel, StaffShell, StatusPill, EmptyState } from "./StaffShell";
+import { STATUS_OPTIONS } from "./ui";
+import {
+  bookingDogs,
+  isCancelled,
+  staffTime,
+  zone,
+  type organizeDay,
+  type Visit,
+} from "@/lib/grooming/workspace";
+import type { GroomingDogProfileSummary, SquareBookingSummary } from "@/lib/grooming/types";
+import CreateVisit from "./CreateVisit";
+import InstallStaffApp from "./InstallStaffApp";
 
-type DashboardSession = {
-  session: GroomingSession;
-  customer: { id: string; name: string; phone: string | null; email: string | null };
-  dog: GroomingDog;
+type Dashboard = ReturnType<typeof organizeDay> & {
+  alerts?: { id: string; name: string; reason: string }[];
+  decisions?: import("@/lib/grooming/reconcile").Decision[];
+  date: string;
+  squareBookings: SquareBookingSummary[];
+  squareConfigured: boolean;
+  squareError?: string;
+  sessions: Visit[];
+  dogs: GroomingDogProfileSummary[];
 };
-
-type DashboardData = {
+type Props = {
+  locale: "zh" | "en";
   authenticated: boolean;
-  setup?: { configured: boolean; missing: string[] };
-  startAtMin?: string;
-  startAtMax?: string;
-  squareConfigured?: boolean;
-  squareError?: string | null;
-  squareBookings?: SquareBookingSummary[];
-  sessions?: DashboardSession[];
-  dogs?: GroomingDogProfileSummary[];
+  view: "dashboard" | "session" | "schedule";
+  dogId?: string;
 };
 
-type CreateState = {
-  existingDogId: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail: string;
-  dogName: string;
-  dogBreed: string;
-  dogAge: string;
-  squareCustomerId: string;
-  squareBookingId: string;
-  appointmentAt: string;
-};
-
-const EMPTY_CREATE: CreateState = {
-  existingDogId: "",
-  customerName: "",
-  customerPhone: "",
-  customerEmail: "",
-  dogName: "",
-  dogBreed: "",
-  dogAge: "",
-  squareCustomerId: "",
-  squareBookingId: "",
-  appointmentAt: "",
-};
-
-export default function StaffDashboard({ locale }: { locale: "zh" | "en" }) {
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+export default function StaffDashboard({ locale, authenticated, view, dogId }: Props) {
+  const [starting, setStarting] = useState("");
+  const [data, setData] = useState<Dashboard>();
   const [error, setError] = useState("");
-  const [data, setData] = useState<DashboardData>({ authenticated: false });
-  const [form, setForm] = useState<CreateState>(EMPTY_CREATE);
-  const actionPanelRef = useRef<HTMLDivElement | null>(null);
-
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const selectedDog = useMemo(
-    () => data.dogs?.find((item) => item.dog.id === form.existingDogId) || null,
-    [data.dogs, form.existingDogId]
-  );
-  const matchedDogs = useMemo(
-    () =>
-      findMatchingDogs(data.dogs || [], {
-        squareCustomerId: form.squareCustomerId,
-        email: form.customerEmail,
-        phone: form.customerPhone,
-      }),
-    [data.dogs, form.squareCustomerId, form.customerEmail, form.customerPhone]
-  );
-  const existingSessionForBooking = useMemo(
-    () => data.sessions?.find((item) => item.session.square_booking_id === form.squareBookingId) || null,
-    [data.sessions, form.squareBookingId]
-  );
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<SquareBookingSummary | null>();
+  const [preset, setPreset] = useState(dogId);
+  const [filter, setFilter] = useState("");
+  const base = "/" + locale + "/grooming";
+  const load = useCallback(async (signal?: AbortSignal, decision?: string) => {
     try {
-      const sessionRes = await fetch("/api/grooming/staff/session", { cache: "no-store" });
-      const sessionJson = (await sessionRes.json()) as DashboardData & { ok?: boolean };
-      if (!sessionJson.authenticated) {
-        setData(sessionJson);
+      const res = await fetch("/api/grooming/staff/dashboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: decision }),
+        cache: "no-store",
+        signal,
+      });
+      if (res.status === 401) {
+        window.location.reload();
         return;
       }
-
-      const dashboardRes = await fetch(`/api/grooming/staff/dashboard?date=${today}`, { cache: "no-store" });
-      const dashboardJson = (await dashboardRes.json()) as DashboardData & { ok?: boolean; error?: string };
-      if (!dashboardRes.ok) throw new Error(dashboardJson.error || "加载失败");
-      setData({ ...sessionJson, ...dashboardJson, authenticated: true });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "加载失败");
+      if (!res.ok) throw new Error();
+      const json: Dashboard = await res.json();
+      setData(json);
+      setError("");
+    } catch {
+      if (!signal?.aborted) setError("工作台加载失败，请刷新重试。");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [today]);
-
+  }, []);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!authenticated) return;
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [authenticated, load]);
+  if (!authenticated) return <Login locale={locale} />;
+  const heading = { dashboard: "美容师工作台", session: "当前美容", schedule: "预约 / 最近记录" }[view];
+  const date = data
+    ? new Date(data.date + "T12:00:00Z").toLocaleDateString("zh-CN", {
+        timeZone: zone,
+        month: "long",
+        day: "numeric",
+        weekday: "long",
+      })
+    : "";
+  async function startVisit(id: string) {
+    setStarting(id);
+    setError("");
+    try {
+      const url = "/api/grooming/staff/sessions/" + id;
+      const response = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "in_progress", visibleToClient: true }),
+      });
+      if (response.status === 401) {
+        window.location.reload();
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const { squareSync } = await response.json();
+      const feedback = squareSync?.error ? "?sync=failed" : squareSync?.synced ? "?sync=ok" : "";
+      window.location.assign(base + "/staff/sessions/" + id + feedback);
+    } catch {
+      setError("未能确认美容状态，请刷新后再试。");
+      setStarting("");
+    }
+  }
+  const content = () => {
+    if (!data) return loading ? <p role="status">正在加载美容进程…</p> : null;
+    const scheduled = view === "schedule";
+    const bookings = scheduled ? data.squareBookings : data.todayBookings;
+    const sessions = data.sessions;
+    const visits = new Map(
+      sessions.filter((x) => x.session.square_booking_id).map((x) => [x.session.square_booking_id, x]),
+    );
+    const remaining = (b: SquareBookingSummary) => {
+      const info = bookingDogs(b, data.dogs);
+      return info.explicit
+        ? info.candidates.filter(
+            (d) => !sessions.some((v) => v.session.square_booking_id === b.id && v.dog.id === d.dog.id),
+          )
+        : [];
+    };
+    const unlinked = bookings.filter((b) => (!visits.has(b.id) || remaining(b).length) && !isCancelled(b));
+    const current = [...data.current].sort(
+      (a, b) => Number(b.session.status === "in_progress") - Number(a.session.status === "in_progress"),
+    );
+    const showFiltered = !!filter && view === "dashboard";
+    const visible = showFiltered ? data.today.filter((v) => v.session.status === filter) : current;
+    const manual = (
+      <button
+        className="staff-button"
+        onClick={() => {
+          setSelected(null);
+          setPreset(undefined);
+        }}
+      >
+        <Plus size={17} />
+        手动建档
+      </button>
+    );
+    const renderVisit = (v: Visit) => (
+      <article className="visit-row" key={v.session.id}>
+        <Link className="visit-info" href={base + "/staff/dogs/" + v.dog.id} title="打开狗狗档案">
+          <span className="staff-dog-mark" aria-hidden="true">
+            {Array.from(v.dog.name)[0]}
+          </span>
+          <div>
+            <h3>{v.dog.name}</h3>
+            <p>
+              {v.customer.name} · {v.dog.breed || "犬种未填"}
+              {(scheduled || v.session.appointment_at) && (
+                <time className="block">
+                  {staffTime(
+                    v.session.appointment_at || v.session.created_at,
+                    !scheduled &&
+                      view === "dashboard" &&
+                      data.today.some((item) => item.session.id === v.session.id),
+                  )}
+                </time>
+              )}
+            </p>
+          </div>
+        </Link>
+        {v.session.status === "checked_in" && !scheduled && (
+          <button
+            className="staff-button"
+            disabled={!!starting}
+            onClick={() => void startVisit(v.session.id)}
+          >
+            {starting === v.session.id ? "更新中…" : "开始美容"}
+          </button>
+        )}
+        <Link
+          aria-label={"继续编辑 " + v.dog.name}
+          className="visit-open"
+          href={base + "/staff/sessions/" + v.session.id}
+        >
+          <StatusPill status={v.session.status} />
+          <ChevronRight size={17} />
+        </Link>
+      </article>
+    );
+    const renderBooking = (b: SquareBookingSummary) => {
+      const info = bookingDogs(b, data.dogs);
+      const left = remaining(b);
+      const visit = left.length ? undefined : visits.get(b.id);
+      const label = (
+        <>
+          <div>
+            <h3>{left.length ? left.map((d) => d.dog.name).join(" / ") : info.title}</h3>
+            <p>
+              {staffTime(b.startAt, !scheduled)} · {b.serviceName || "美容预约"}
+            </p>
+          </div>
+          {visit ? (
+            <StatusPill status={visit.session.status} />
+          ) : isCancelled(b) ? (
+            <StatusPill status="cancelled" />
+          ) : (
+            <span className="staff-inline">
+              {info.blocked
+                ? "核对"
+                : info.matches.length > 1
+                  ? "选择狗狗"
+                  : info.matches.length
+                    ? "已预约"
+                    : "建档"}
+              <ChevronRight size={15} />
+            </span>
+          )}
+        </>
+      );
+      return visit ? (
+        <Link key={b.id} className="staff-list-row" href={base + "/staff/sessions/" + visit.session.id}>
+          {label}
+        </Link>
+      ) : (
+        <button
+          className="staff-list-row text-left"
+          key={b.id}
+          disabled={isCancelled(b)}
+          onClick={() => {
+            setPreset(undefined);
+            setSelected(b);
+          }}
+        >
+          {label}
+        </button>
+      );
+    };
+    const rows = [
+      ...visible.map(renderVisit),
+      ...(showFiltered && filter === "scheduled" ? unlinked.map(renderBooking) : []),
+    ];
+    const sync = !data.squareConfigured
+      ? "Square 未连接"
+      : data.squareError
+        ? "Square 读取失败"
+        : "Square 预约已读取";
+    const selectedDog = data.dogs.find((d) => d.dog.id === preset);
+    const todayRows = [
+      ...unlinked.map((b) => ({ time: b.startAt || "", row: renderBooking(b) })),
+      ...data.today
+        .filter((v) => v.session.status === "scheduled")
+        .map((v) => ({ time: v.session.appointment_at || v.session.created_at, row: renderVisit(v) })),
+    ]
+      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+      .map((entry) => entry.row);
+    return (
+      <>
+        <div className="staff-tools">
+          <span className="staff-inline">
+            <RefreshCw size={15} />
+            {sync}
+          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            {view === "dashboard" && (
+              <>
+                <Link href={base + "/staff/manage"} className="staff-button-secondary">
+                  经营管理
+                </Link>
+                <InstallStaffApp />
+              </>
+            )}
+            {manual}
+          </div>
+        </div>
+        {data.alerts?.map((alert, i) => (
+          <Link className="staff-alert mb-2 block" key={i} href={base + "/staff/sessions/" + alert.id}>
+            {alert.name} · {alert.reason}
+          </Link>
+        ))}
+        {data.decisions?.map((d) => (
+          <div className="staff-alert mb-2" key={d.key}>
+            {d.label}{" "}
+            <button
+              disabled={loading}
+              className="staff-button-secondary"
+              onClick={() => {
+                if (confirm(d.label + "？")) void load(undefined, d.key);
+              }}
+            >
+              核对并确认
+            </button>
+          </div>
+        ))}
+        {(!data.squareConfigured || data.squareError) && (
+          <p className="staff-alert mb-4">暂时无法读取 Square 预约，仍可手动建档和更新本地记录。</p>
+        )}
+        {view === "dashboard" && (
+          <div className="day-strip" aria-label="今日状态筛选">
+            {STATUS_OPTIONS.slice(0, 5).map(({ value, label }) => (
+              <button
+                key={value}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(filter === value ? "" : value)}
+              >
+                <span>{label}</span>
+                <strong>{data.counts[value]}</strong>
+              </button>
+            ))}
+          </div>
+        )}
+        <div
+          className={
+            view === "session" || (showFiltered && filter === "scheduled")
+              ? "staff-grid"
+              : "staff-grid staff-grid-dashboard"
+          }
+        >
+          <StaffPanel>
+            <div className="staff-panel-heading">
+              <h2>
+                {scheduled
+                  ? "未来 31 天预约"
+                  : showFiltered
+                    ? "今日 · " + STATUS_OPTIONS.find((o) => o.value === filter)?.label
+                    : "当前美容"}
+              </h2>
+              {showFiltered ? (
+                <button className="staff-inline" onClick={() => setFilter("")}>
+                  清除筛选
+                </button>
+              ) : view === "dashboard" ? (
+                <Link href={base + "/staff?view=current"} className="staff-inline">
+                  查看全部
+                  <ArrowRight size={15} />
+                </Link>
+              ) : null}
+            </div>
+            <div className="staff-list">
+              {scheduled ? (
+                bookings.length ? (
+                  bookings.map(renderBooking)
+                ) : (
+                  <EmptyState icon={CalendarDays} title="暂无预约" body="可以为到店客人手动建档。" />
+                )
+              ) : rows.length ? (
+                rows
+              ) : (
+                <EmptyState
+                  icon={Scissors}
+                  title={showFiltered ? "今天没有匹配的记录" : "暂时没有进行中的美容"}
+                  body="从预约建档，或为到店的狗狗开始一次美容。"
+                  action={manual}
+                />
+              )}
+            </div>
+          </StaffPanel>
+          {view !== "session" && !(showFiltered && filter === "scheduled") && (
+            <StaffPanel>
+              <div className="staff-panel-heading">
+                <h2>{scheduled ? "最近记录" : "今日待到店"}</h2>
+                {!scheduled && (
+                  <Link className="staff-inline" href={base + "/staff?view=schedule"}>
+                    预约与记录
+                    <ArrowRight size={15} />
+                  </Link>
+                )}
+              </div>
+              <div className="staff-list">
+                {scheduled ? data.sessions.slice(0, 40).map(renderVisit) : todayRows}
+                {!(scheduled ? data.sessions : todayRows).length && (
+                  <EmptyState
+                    icon={CalendarDays}
+                    title={scheduled ? "暂无美容记录" : "暂无待到店预约"}
+                    body={scheduled ? "建档后可在这里继续编辑。" : "可查看未来 31 天的预约。"}
+                  />
+                )}
+              </div>
+            </StaffPanel>
+          )}
+        </div>
+        {preset && !selectedDog && <p className="staff-alert">找不到这只狗狗，请返回档案库重新选择。</p>}
+        {(selected !== undefined || selectedDog) && (
+          <CreateVisit
+            dogs={data.dogs}
+            booking={selected}
+            preset={selectedDog}
+            base={base}
+            onClose={() => {
+              setSelected(undefined);
+              setPreset(undefined);
+              if (dogId) window.history.replaceState(null, "", base + "/staff");
+            }}
+          />
+        )}
+      </>
+    );
+  };
+  return (
+    <StaffShell
+      active={view}
+      locale={locale}
+      title={heading}
+      subtitle={date && date + " · 温哥华时间"}
+      onRefresh={() => {
+        setLoading(true);
+        void load();
+      }}
+      refreshing={loading}
+    >
+      {error && (
+        <p role="alert" className="staff-alert staff-error">
+          {error}
+        </p>
+      )}
+      {content()}
+    </StaffShell>
+  );
+}
 
-  async function login(event: FormEvent) {
-    event.preventDefault();
+const onHydrate = () => () => {};
+function Login({ locale }: { locale: string }) {
+  // The JSON login handler must be attached before the browser can submit credentials.
+  const ready = useSyncExternalStore(
+    onHydrate,
+    () => true,
+    () => false,
+  );
+  const [saving, setSaving] = useState(false),
+    [error, setError] = useState("");
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     setSaving(true);
     setError("");
     try {
       const res = await fetch("/api/grooming/staff/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
       });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "登录失败");
-      setPassword("");
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "登录失败");
+      if (!res.ok) {
+        setError("无法登录，请检查后台密码。");
+        return;
+      }
+      window.location.reload();
+    } catch {
+      setError("连接失败，请重试。");
     } finally {
       setSaving(false);
     }
   }
-
-  async function createSession(event: FormEvent) {
-    event.preventDefault();
-    if (existingSessionForBooking) {
-      window.location.href = `/${locale}/grooming/staff/sessions/${existingSessionForBooking.session.id}`;
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      const res = await fetch("/api/grooming/staff/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, locale }),
-      });
-      const json = (await res.json()) as { error?: string; session?: GroomingSession };
-      if (!res.ok || !json.session) throw new Error(json.error || "创建失败");
-      window.location.href = `/${locale}/grooming/staff/sessions/${json.session.id}`;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "创建失败");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function applySquareBooking(booking: SquareBookingSummary) {
-    const matches = findMatchingDogs(data.dogs || [], {
-      squareCustomerId: booking.customerId || "",
-      email: booking.customerEmail || "",
-      phone: booking.customerPhone || "",
-    });
-    const autoDog = matches.length === 1 ? matches[0] : null;
-
-    setForm((current) => ({
-      ...current,
-      existingDogId: autoDog?.dog.id || "",
-      customerName: booking.customerName || current.customerName,
-      customerPhone: booking.customerPhone || current.customerPhone,
-      customerEmail: booking.customerEmail || current.customerEmail,
-      dogName: autoDog?.dog.name || "",
-      dogBreed: autoDog?.dog.breed || "",
-      dogAge: autoDog?.dog.age || "",
-      squareCustomerId: booking.customerId || "",
-      squareBookingId: booking.id,
-      appointmentAt: booking.startAt || "",
-    }));
-    window.setTimeout(() => {
-      actionPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
-  }
-
-  function startManualCreate() {
-    setForm(EMPTY_CREATE);
-    window.setTimeout(() => {
-      actionPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
-  }
-
-  if (loading) {
-    return <Shell><Card>正在加载美容后台…</Card></Shell>;
-  }
-
-  if (!data.authenticated) {
-    return (
-      <Shell>
-        <Card>
-          <p className="text-xs font-semibold tracking-wide text-brand-700">GROOMING STAFF</p>
-          <h1 className="mt-2 text-3xl font-bold">美容师后台</h1>
-          <p className="mt-3 text-sm text-ink-600">输入后台密码后，可以创建美容进程、上传照片和健康记录。</p>
-          {data.setup && !data.setup.configured ? (
-            <div className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-              缺少环境变量：{data.setup.missing.join(", ")}
-            </div>
-          ) : null}
-          <form className="mt-6 space-y-4" onSubmit={login}>
-            <label className="block text-sm font-semibold">
-              后台密码
-              <input
-                className={inputClass}
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="GROOMING_ADMIN_PASSWORD"
-              />
-            </label>
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
-            <button className={buttonClass} disabled={saving}>{saving ? "登录中…" : "登录"}</button>
-          </form>
-        </Card>
-      </Shell>
-    );
-  }
-
   return (
-    <Shell>
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card>
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <div>
-              <p className="text-xs font-semibold tracking-wide text-brand-700">LIVE GROOMING</p>
-              <h1 className="mt-2 text-3xl font-bold">美容实时进程</h1>
-              <p className="mt-2 text-sm text-ink-600">从 Square 预约或手动资料创建，到店后把链接发给客人。</p>
+    <div lang="zh-CN" className="staff-app login-page">
+      <div className="login-frame">
+        <div className="login-photo">
+          <Image
+            src="/home/grooming-showcase/poster-01.webp"
+            fill
+            sizes="(max-width:640px) 90vw, 410px"
+            priority
+            alt="造型完成的白色狗狗"
+          />
+        </div>
+        <form className="staff-form" method="post" action="/api/grooming/staff/login" onSubmit={submit}>
+          <Link href={"/" + locale} className="staff-logo" aria-label="DeRoi 官网">
+            DEROI
+          </Link>
+          <h1>美容师后台</h1>
+          <p>登录后可更新美容进程、查看预约和狗狗档案。</p>
+          <label className="staff-field">
+            员工账号
+            <input name="login" autoComplete="username" placeholder="店主可留空" className="staff-input" />
+          </label>
+          <label className="staff-field">
+            后台密码
+            <input
+              className="staff-input"
+              name="password"
+              type="password"
+              disabled={!ready}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {error && (
+            <div className="staff-alert staff-error" role="alert">
+              {error}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Link className={outlineButtonClass} href={`/${locale}/grooming/dogs`}>
-                狗狗档案库
-              </Link>
-              <button className={outlineButtonClass} onClick={() => void load()}>刷新</button>
-            </div>
-          </div>
-          {error ? <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-
-          <div className="mt-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="font-heading text-xl font-bold">未来 31 天 Square 预约</h2>
-              <button className={outlineButtonClass} onClick={startManualCreate}>
-                手动创建新档案
-              </button>
-            </div>
-            {!data.squareConfigured ? (
-              <p className="mt-2 text-sm text-ink-500">未配置 SQUARE_ACCESS_TOKEN。你仍然可以手动创建美容进程。</p>
-            ) : null}
-            {data.squareError ? (
-              <p className="mt-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
-                Square API 返回错误：{data.squareError}
-              </p>
-            ) : null}
-            <div className="mt-3 space-y-3">
-              {(data.squareBookings || []).length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stone-300 p-4 text-sm text-ink-500">
-                  未来 31 天暂无可显示的 Square 预约。
-                </div>
-              ) : (
-                data.squareBookings?.map((booking) => (
-                  <button
-                    key={booking.id}
-                    className={[
-                      "w-full rounded-2xl border p-4 text-left transition hover:bg-brand-50",
-                      form.squareBookingId === booking.id
-                        ? "border-brand-300 bg-brand-50"
-                        : "border-stone-200 bg-stone-50",
-                    ].join(" ")}
-                    onClick={() => applySquareBooking(booking)}
-                  >
-                    <div className="font-semibold text-ink-900">{booking.customerName}</div>
-                    <div className="mt-1 text-xs text-ink-500">
-                      {formatDateTime(booking.startAt)} · {booking.status || "-"}
-                      {data.sessions?.some((item) => item.session.square_booking_id === booking.id) ? " · 已创建美容进程" : ""}
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="mt-8">
-            <h2 className="font-heading text-xl font-bold">最近美容进程</h2>
-            <div className="mt-3 space-y-3">
-              {(data.sessions || []).map((item) => (
-                <Link
-                  href={`/${locale}/grooming/staff/sessions/${item.session.id}`}
-                  key={item.session.id}
-                  className="block rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-brand-200 hover:bg-brand-50"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <div className="font-semibold">{item.dog.name} · {item.customer.name}</div>
-                      <div className="mt-1 text-xs text-ink-500">{formatDateTime(item.session.created_at)}</div>
-                    </div>
-                    <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
-                      {statusLabel(item.session.status)}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div ref={actionPanelRef} className="scroll-mt-24" />
-          <h2 className="font-heading text-xl font-bold">
-            {form.squareBookingId ? "确认预约档案" : "创建美容进程"}
-          </h2>
-          {!form.squareBookingId && !hasCustomerLookup(form) ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-stone-300 p-5 text-sm text-ink-600">
-              手机上建议先点击左侧某个 Square 预约；系统会自动匹配历史狗狗档案。若没有预约，请点“手动创建新档案”。
-            </div>
-          ) : null}
-          <form className="mt-5 space-y-4" onSubmit={createSession}>
-            {existingSessionForBooking ? (
-              <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-                这个 Square 预约已经创建过美容进程。
-                <Link
-                  className="ml-2 font-semibold underline"
-                  href={`/${locale}/grooming/staff/sessions/${existingSessionForBooking.session.id}`}
-                >
-                  打开已有记录
-                </Link>
-              </div>
-            ) : null}
-            {form.squareBookingId || hasCustomerLookup(form) ? (
-              <div className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
-                <div className="font-semibold">{form.customerName || "未命名客户"}</div>
-                <div className="mt-1 text-brand-800">
-                  {formatDateTime(form.appointmentAt)} · {form.customerPhone || "-"} · {form.customerEmail || "-"}
-                </div>
-              </div>
-            ) : null}
-            {hasCustomerLookup(form) ? (
-              <div className="rounded-2xl bg-stone-50 p-4 text-sm text-ink-700">
-                {matchedDogs.length === 0 ? (
-                  "未找到同电话/邮箱/Square 客户 ID 的历史狗狗档案，请在下面创建新狗狗。"
-                ) : matchedDogs.length === 1 ? (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span>已自动匹配：{matchedDogs[0].dog.name} · {matchedDogs[0].customer.name}</span>
-                    <Link className={outlineButtonClass} href={`/${locale}/grooming/dogs/${matchedDogs[0].dog.id}`}>
-                      查看历史档案
-                    </Link>
-                  </div>
-                ) : (
-                  <div>
-                    <div>找到 {matchedDogs.length} 只同主人狗狗，请选择本次美容是哪一只。</div>
-                    <div className="mt-3 space-y-2">
-                      {matchedDogs.map((item) => (
-                        <div key={item.dog.id} className="flex flex-col gap-2 rounded-2xl bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-                          <span>
-                            {item.dog.name} · 历史 {item.sessionCount} 次 · 图片 {item.photoCount} 张
-                          </span>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              className={form.existingDogId === item.dog.id ? buttonClass : outlineButtonClass}
-                              onClick={() =>
-                                setForm({
-                                  ...form,
-                                  existingDogId: item.dog.id,
-                                  dogName: item.dog.name,
-                                  dogBreed: item.dog.breed || "",
-                                  dogAge: item.dog.age || "",
-                                })
-                              }
-                            >
-                              选择这只
-                            </button>
-                            <Link className={outlineButtonClass} href={`/${locale}/grooming/dogs/${item.dog.id}`}>
-                              查看档案
-                            </Link>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : null}
-            {selectedDog ? (
-              <div className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
-                本次美容会归入 {selectedDog.dog.name} 的历史档案。历史记录：{selectedDog.sessionCount} 次，图片：{selectedDog.photoCount} 张。
-              </div>
-            ) : null}
-            {!selectedDog ? (
-              <>
-                <Field label="主人姓名" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="电话/微信" value={form.customerPhone} onChange={(value) => setForm({ ...form, customerPhone: value })} />
-                  <Field label="邮箱" value={form.customerEmail} onChange={(value) => setForm({ ...form, customerEmail: value })} />
-                </div>
-                <Field label="狗狗名字" value={form.dogName} onChange={(value) => setForm({ ...form, dogName: value })} required />
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="犬种" value={form.dogBreed} onChange={(value) => setForm({ ...form, dogBreed: value })} />
-                  <Field label="年龄" value={form.dogAge} onChange={(value) => setForm({ ...form, dogAge: value })} />
-                </div>
-              </>
-            ) : null}
-            <details className="rounded-2xl bg-stone-50 p-4 text-sm text-ink-700">
-              <summary className="cursor-pointer font-semibold">Square 关联信息</summary>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <Field label="Square Customer ID" value={form.squareCustomerId} onChange={(value) => setForm({ ...form, squareCustomerId: value })} />
-                <Field label="Square Booking ID" value={form.squareBookingId} onChange={(value) => setForm({ ...form, squareBookingId: value })} />
-              </div>
-            </details>
-            <button className={buttonClass} disabled={saving}>
-              {saving ? "处理中…" : existingSessionForBooking ? "打开已有美容档案" : "开始美容档案"}
-            </button>
-          </form>
-        </Card>
+          )}
+          <button className="staff-button" disabled={!ready || saving}>
+            {saving ? "登录中…" : "登录工作台"}
+            <ArrowRight size={17} />
+          </button>
+          <InstallStaffApp />
+        </form>
       </div>
-    </Shell>
-  );
-}
-
-function findMatchingDogs(
-  dogs: GroomingDogProfileSummary[],
-  lookup: { squareCustomerId?: string | null; email?: string | null; phone?: string | null }
-) {
-  const squareCustomerId = lookup.squareCustomerId?.trim();
-  const email = normalizeEmail(lookup.email);
-  const phone = normalizePhone(lookup.phone);
-
-  if (!squareCustomerId && !email && !phone) return [];
-
-  return dogs.filter((item) => {
-    if (squareCustomerId && item.dog.square_customer_id === squareCustomerId) return true;
-    if (email && normalizeEmail(item.customer.email) === email) return true;
-    if (phone && normalizePhone(item.customer.phone) === phone) return true;
-    return false;
-  });
-}
-
-function hasCustomerLookup(form: CreateState) {
-  return Boolean(form.squareCustomerId || form.customerEmail || form.customerPhone);
-}
-
-function normalizeEmail(value?: string | null) {
-  return value?.trim().toLowerCase() || "";
-}
-
-function normalizePhone(value?: string | null) {
-  return value?.replace(/\D/g, "") || "";
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-stone-50 px-4 py-8 text-ink-900"><div className="mx-auto max-w-6xl">{children}</div></div>;
-}
-
-function Card({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-black/5 md:p-8">{children}</div>;
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  required,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-}) {
-  return (
-    <label className="block text-sm font-semibold text-ink-700">
-      {label}
-      <input className={inputClass} value={value} onChange={(event) => onChange(event.target.value)} required={required} />
-    </label>
+    </div>
   );
 }

@@ -1,3 +1,6 @@
+import { reconcileBookings } from "@/lib/grooming/reconcile";
+import { localDay, dayStart, organizeDay } from "@/lib/grooming/workspace";
+import { sbSelect } from "@/lib/grooming/supabase-rest";
 import { requireStaff } from "@/lib/grooming/auth";
 import { fail, ok } from "@/lib/grooming/api-helpers";
 import { listDashboardSessions, listDogProfileSummaries } from "@/lib/grooming/repository";
@@ -5,10 +8,11 @@ import { isSquareConfigured, listSquareBookingsForDateRange } from "@/lib/groomi
 
 export async function GET(req: Request) {
   try {
-    await requireStaff();
+    const me = await requireStaff();
     const url = new URL(req.url);
-    const startAtMin = startOfDay(url.searchParams.get("date"));
-    const startAtMax = new Date(new Date(startAtMin).getTime() + 31 * 24 * 60 * 60 * 1000).toISOString();
+    const date = url.searchParams.get("date") || localDay();
+    const startAtMin = dayStart(date);
+    const startAtMax = dayStart(date, 31);
 
     let squareError: string | null = null;
 
@@ -21,13 +25,46 @@ export async function GET(req: Request) {
       }),
     ]);
 
+    let decisions: Awaited<ReturnType<typeof reconcileBookings>> = [];
+    if (req.method === "POST" && !squareError && isSquareConfigured() && me.id === "owner") {
+      const body = await req.json().catch(() => ({}));
+      try {
+        decisions = await reconcileBookings(sessions, dogs, squareBookings, date, body?.confirm);
+      } catch {
+        squareError = "部分预约核对失败，请刷新重试";
+      }
+    }
+    const alerts =
+      process.env.GROOMING_SEND_ENABLED === "true"
+        ? await sbSelect<{ payload: { sessions: string[]; names: string }; kind: string; state: string }>(
+            "grooming_messages",
+            {
+              select: "payload,kind,state",
+              state: "in.(manual,failed)",
+              order: "created_at.desc",
+              limit: 10,
+            },
+          ).catch(() => [])
+        : [];
     return ok({
+      alerts: alerts.map((a) => ({
+        id: a.payload.sessions[0],
+        name: a.payload.names,
+        reason: a.state === "manual" ? "接回未确认，请人工联系" : "通知发送失败，请核对",
+      })),
+      decisions,
       startAtMin,
       startAtMax,
       squareConfigured: isSquareConfigured(),
       squareError,
       squareBookings,
-      sessions,
+      date,
+      ...organizeDay(date, sessions, squareBookings),
+      sessions: sessions.filter(
+        ({ session }, i) =>
+          i < 40 ||
+          (session.square_booking_id && squareBookings.some((b) => b.id === session.square_booking_id)),
+      ),
       dogs,
     });
   } catch (error) {
@@ -35,8 +72,4 @@ export async function GET(req: Request) {
   }
 }
 
-function startOfDay(date: string | null) {
-  const source = date ? new Date(`${date}T00:00:00`) : new Date();
-  source.setHours(0, 0, 0, 0);
-  return source.toISOString();
-}
+export const POST = GET;

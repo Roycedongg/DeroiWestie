@@ -1,6 +1,12 @@
-import { requireStaff } from "@/lib/grooming/auth";
+import { draft } from "@/lib/grooming/delivery";
+import { visitAccess } from "@/lib/grooming/auth";
 import { fail, ok, readJson, stringField } from "@/lib/grooming/api-helpers";
-import { addUpdate, clientShareUrl, getStaffSessionBundle, updateSessionStatus } from "@/lib/grooming/repository";
+import {
+  addUpdate,
+  clientShareUrl,
+  getStaffSessionBundle,
+  updateSessionStatus,
+} from "@/lib/grooming/repository";
 import { syncGroomingSessionToSquare } from "@/lib/grooming/square-sync";
 import type { GroomingStatus } from "@/lib/grooming/types";
 
@@ -8,10 +14,14 @@ const VALID_STATUSES = new Set(["scheduled", "checked_in", "in_progress", "ready
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireStaff();
     const { id } = await params;
+    const viewer = await visitAccess(id);
     const bundle = await getStaffSessionBundle(id);
-    return ok({ ...bundle, shareUrl: clientShareUrl("zh", bundle.session.client_token, req.url) });
+    return ok({
+      ...bundle,
+      owner: viewer.id === "owner",
+      shareUrl: clientShareUrl("zh", bundle.session.client_token, req.url),
+    });
   } catch (error) {
     return fail(error);
   }
@@ -19,8 +29,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireStaff();
     const { id } = await params;
+    const staff = await visitAccess(id, "visits");
     const body = await readJson(req);
     const status = stringField(body, "status");
     if (!VALID_STATUSES.has(status)) throw new Error("Invalid status");
@@ -28,7 +38,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const session = await updateSessionStatus(
       id,
       status as GroomingStatus,
-      typeof body.careRecommendations === "string" ? body.careRecommendations : undefined
+      typeof body.careRecommendations === "string" ? body.careRecommendations : undefined,
     );
 
     await addUpdate({
@@ -47,7 +57,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       error: error instanceof Error ? error.message : "Square sync failed",
     }));
 
-    return ok({ session, squareSync });
+    const draftReady =
+      status === "completed"
+        ? await draft(session.client_token, staff.id).then(
+            () => true,
+            () => false,
+          )
+        : undefined;
+    return ok({ session, squareSync, draftReady });
   } catch (error) {
     return fail(error);
   }

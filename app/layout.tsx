@@ -18,7 +18,7 @@ const nunito = Nunito({
 
 const quicksand = Quicksand({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "variable",
   variable: "--font-heading",
 });
 

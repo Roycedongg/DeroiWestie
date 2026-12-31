@@ -43,6 +43,7 @@ async function squareFetch<T>(path: string, init?: RequestInit) {
 }
 
 type SquareCustomer = {
+  version?: number;
   id?: string;
   given_name?: string;
   family_name?: string;
@@ -65,7 +66,7 @@ type SquareBooking = {
 
 export async function listSquareBookingsForDateRange(
   startAtMin: string,
-  startAtMax: string
+  startAtMax: string,
 ): Promise<SquareBookingSummary[]> {
   if (!isSquareConfigured()) return [];
 
@@ -75,8 +76,13 @@ export async function listSquareBookingsForDateRange(
     limit: "50",
   });
 
-  const data = await squareFetch<{ bookings?: SquareBooking[] }>(`/v2/bookings?${params.toString()}`);
-  const bookings = data.bookings || [];
+  const bookings: SquareBooking[] = [];
+  do {
+    const data = await squareFetch<{ bookings?: SquareBooking[]; cursor?: string }>("/v2/bookings?" + params);
+    bookings.push(...(data.bookings || []));
+    if (!data.cursor) break;
+    params.set("cursor", data.cursor);
+  } while (true);
 
   return Promise.all(
     bookings.map(async (booking) => {
@@ -91,7 +97,7 @@ export async function listSquareBookingsForDateRange(
         status: booking.status || null,
         serviceName: booking.customer_note || booking.appointment_segments?.[0]?.service_variation_id || null,
       };
-    })
+    }),
   );
 }
 
@@ -110,15 +116,24 @@ export async function retrieveSquareBooking(bookingId: string) {
 export async function updateSquareBookingSellerNote(bookingId: string, sellerNote: string) {
   if (!isSquareConfigured()) return { skipped: true };
   const booking = await retrieveSquareBooking(bookingId);
-  if (!booking?.version) throw new Error("Square booking version was not returned");
+  if (booking?.version == null) throw new Error("Square booking version was not returned");
 
+  const original = booking.seller_note || "";
+  const marker = sellerNote.split("\n")[0];
+  const start = original.indexOf(marker),
+    end = original.indexOf("[/DeRoi]", start);
+  const merged =
+    start >= 0 && end >= start
+      ? original.slice(0, start) + sellerNote + original.slice(end + 8)
+      : [original, sellerNote].filter(Boolean).join("\n");
+  if (merged.length > 2000) throw Error("Square 原备注较长，已保留原文");
   return squareFetch(`/v2/bookings/${bookingId}`, {
     method: "PUT",
     body: JSON.stringify({
       idempotency_key: randomUUID(),
       booking: {
         version: booking.version,
-        seller_note: sellerNote.slice(0, 2000),
+        seller_note: merged,
       },
     }),
   });
@@ -148,7 +163,7 @@ export async function upsertSquareProfileLink(input: {
   });
 }
 
-function squareCustomerName(customer: SquareCustomer | null) {
+export function squareCustomerName(customer: SquareCustomer | null) {
   if (!customer) return "";
   return (
     [customer.given_name, customer.family_name].filter(Boolean).join(" ") ||
@@ -158,4 +173,36 @@ function squareCustomerName(customer: SquareCustomer | null) {
     customer.phone_number ||
     ""
   );
+}
+
+export async function customerSearch(q: string) {
+  if (q.startsWith("#"))
+    return [await retrieveSquareCustomer(encodeURIComponent(q.slice(1)))].filter((x) => !!x);
+  const field = q.includes("@") ? "email_address" : /^[+0-9 ().-]+$/.test(q) ? "phone_number" : "given_name";
+  if (field === "given_name") {
+    const params = new URLSearchParams({ limit: "100" });
+    const found: SquareCustomer[] = [];
+    for (let i = 0; i < 10; i++) {
+      const r = await squareFetch<{ customers?: SquareCustomer[]; cursor?: string }>(
+        "/v2/customers?" + params,
+      );
+      found.push(
+        ...(r.customers || []).filter((c) => squareCustomerName(c).toLowerCase().includes(q.toLowerCase())),
+      );
+      if (!r.cursor || found.length >= 20) break;
+      params.set("cursor", r.cursor);
+    }
+    return found.slice(0, 20);
+  }
+  const r = await squareFetch<{ customers?: SquareCustomer[] }>("/v2/customers/search", {
+    method: "POST",
+    body: JSON.stringify({ limit: 20, query: { filter: { [field]: { exact: q } } } }),
+  });
+  return r.customers || [];
+}
+export async function updateSquareName(id: string, family_name: string, version: number) {
+  return squareFetch("/v2/customers/" + encodeURIComponent(id), {
+    method: "PUT",
+    body: JSON.stringify({ family_name, version, idempotency_key: randomUUID() }),
+  });
 }

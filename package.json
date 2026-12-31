@@ -9,17 +9,21 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@fontsource/noto-sans-sc": "^5.2.9",
     "@vercel/analytics": "^1.6.1",
     "lucide-react": "^1.64.0",
     "next": "16.1.1",
     "nodemailer": "^7.0.12",
+    "pdfkit": "^0.21.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/nodemailer": "^7.0.4",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "autoprefixer": "^10.4.23",

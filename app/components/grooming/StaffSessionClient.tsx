@@ -1,21 +1,20 @@
 "use client";
+import Delivery from "./Delivery";
+import Assignment from "./Assignment";
+import { staffTime } from "@/lib/grooming/workspace";
+import Image from "next/image";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Check, Copy, ExternalLink, ImagePlus, PawPrint, Plus, Save, Stethoscope } from "lucide-react";
+import { FormEvent, useRef, useCallback, useEffect, useState } from "react";
 import type { GroomingPhoto, GroomingSessionBundle, GroomingStatus } from "@/lib/grooming/types";
-import {
-  PHOTO_CATEGORIES,
-  STATUS_OPTIONS,
-  buttonClass,
-  categoryLabel,
-  formatDateTime,
-  inputClass,
-  outlineButtonClass,
-  statusLabel,
-} from "@/app/components/grooming/ui";
+import { categoryLabel, PHOTO_CATEGORIES, STATUS_OPTIONS } from "@/app/components/grooming/ui";
+import { ProgressSteps, StaffPanel, StaffShell, StatusPill } from "@/app/components/grooming/StaffShell";
+import StaffNotes from "./StaffNotes";
+import CompletedSession from "./CompletedSession";
 
-type ApiBundle = GroomingSessionBundle & { shareUrl: string };
-
+type ApiBundle = GroomingSessionBundle & { owner?: boolean; shareUrl: string; sharing: boolean };
+type Tab = "overview" | "timeline" | "health" | "photos";
 const EMPTY_HEALTH = {
   ears: "",
   nails: "",
@@ -27,340 +26,770 @@ const EMPTY_HEALTH = {
   vet_recommendation: "",
 };
 
-export default function StaffSessionClient({ locale, sessionId }: { locale: "zh" | "en"; sessionId: string }) {
+export default function StaffSessionClient({
+  locale,
+  sessionId,
+}: {
+  locale: "zh" | "en";
+  sessionId: string;
+}) {
   const [bundle, setBundle] = useState<ApiBundle | null>(null);
   const [error, setError] = useState("");
-  const [squareSyncMessage, setSquareSyncMessage] = useState("");
+  const [syncMessage, setSyncMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<Tab | null>(null);
+  const [tab, setTab] = useState<Tab>("overview");
   const [updateTitle, setUpdateTitle] = useState("");
   const [updateBody, setUpdateBody] = useState("");
-  const [photoCategory, setPhotoCategory] = useState("ears");
+  const [photoCategory, setPhotoCategory] = useState("before");
   const [photoNote, setPhotoNote] = useState("");
   const [photoVisible, setPhotoVisible] = useState(true);
   const [health, setHealth] = useState(EMPTY_HEALTH);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const dirty = useRef(false);
   const load = useCallback(async () => {
     setError("");
-    const res = await fetch(`/api/grooming/staff/sessions/${sessionId}`, { cache: "no-store" });
-    const json = (await res.json()) as (ApiBundle & { ok?: boolean; error?: string });
-    if (!res.ok) {
-      setError(json.error || "加载失败");
-      return;
+    setRefreshing(true);
+    try {
+      const res = await fetch(`/api/grooming/staff/sessions/${sessionId}`, { cache: "no-store" });
+      if (res.status === 401) {
+        window.location.replace("/" + locale + "/grooming/staff");
+        return;
+      }
+      const json = (await res.json()) as ApiBundle & { error?: string };
+      if (!res.ok) throw new Error(json.error || "加载美容档案失败");
+      const expires = json.session.token_expires_at;
+      setBundle({
+        ...json,
+        sharing: json.session.client_share_enabled && (!expires || Date.parse(expires) > Date.now()),
+      });
+      if (!dirty.current)
+        setHealth({
+          ears: json.healthCheck?.ears || "",
+          nails: json.healthCheck?.nails || "",
+          paw_pads: json.healthCheck?.paw_pads || "",
+          skin: json.healthCheck?.skin || "",
+          teeth: json.healthCheck?.teeth || "",
+          matting: json.healthCheck?.matting || "",
+          abnormalities: json.healthCheck?.abnormalities || "",
+          vet_recommendation: json.healthCheck?.vet_recommendation || "",
+        });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "加载美容档案失败");
+    } finally {
+      setRefreshing(false);
     }
-    setBundle(json);
-    setHealth({
-      ears: json.healthCheck?.ears || "",
-      nails: json.healthCheck?.nails || "",
-      paw_pads: json.healthCheck?.paw_pads || "",
-      skin: json.healthCheck?.skin || "",
-      teeth: json.healthCheck?.teeth || "",
-      matting: json.healthCheck?.matting || "",
-      abnormalities: json.healthCheck?.abnormalities || "",
-      vet_recommendation: json.healthCheck?.vet_recommendation || "",
-    });
-  }, [sessionId]);
-
+  }, [sessionId, locale]);
   useEffect(() => {
-    void load();
+    void load().then(() => {
+      const url = new URL(window.location.href);
+      const sync = url.searchParams.get("sync");
+      if (sync) {
+        setSyncMessage(sync === "failed" ? "已保存，但 Square 备注同步失败。" : "已同步到 Square 预约备注。");
+        url.searchParams.delete("sync");
+        window.history.replaceState(null, "", url);
+      }
+    });
   }, [load]);
 
   async function changeStatus(status: GroomingStatus) {
     setSaving(true);
     setError("");
+    setNotice("");
+    setSyncMessage("");
     try {
       const res = await fetch(`/api/grooming/staff/sessions/${sessionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, visibleToClient: true }),
       });
-      const json = (await res.json()) as { error?: string; squareSync?: SquareSyncResult };
-      if (!res.ok) throw new Error(json.error || "更新失败");
-      setSquareSyncMessage(squareSyncText(json.squareSync));
+      if (res.status === 401) {
+        window.location.reload();
+        return;
+      }
+      const json = (await res.json()) as { error?: string; squareSync?: SyncResult };
+      if (!res.ok) throw new Error(json.error || "更新状态失败");
+      setSyncMessage(syncText(json.squareSync));
+      setEditing(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "更新失败");
+      setError(err instanceof Error ? err.message : "更新状态失败");
     } finally {
       setSaving(false);
     }
   }
-
   async function addTimelineUpdate(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
+    setSyncMessage("");
     try {
       const res = await fetch(`/api/grooming/staff/sessions/${sessionId}/updates`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: updateTitle, body: updateBody, visibleToClient: true }),
       });
-      const json = (await res.json()) as { error?: string; squareSync?: SquareSyncResult };
-      if (!res.ok) throw new Error(json.error || "添加失败");
-      setSquareSyncMessage(squareSyncText(json.squareSync));
+      if (res.status === 401) {
+        window.location.reload();
+        return;
+      }
+      const json = (await res.json()) as { error?: string; squareSync?: SyncResult };
+      if (!res.ok) throw new Error(json.error || "添加记录失败");
+      setSyncMessage(syncText(json.squareSync));
+      setNotice("记录已添加");
+      setEditing(null);
       setUpdateTitle("");
       setUpdateBody("");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "添加失败");
+      setError(err instanceof Error ? err.message : "添加记录失败");
     } finally {
       setSaving(false);
     }
   }
-
   async function uploadPhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
     const file = new FormData(formElement).get("file");
     if (!(file instanceof File) || !file.name) return;
-
     setSaving(true);
     setError("");
+    setNotice("");
+    setSyncMessage("");
     try {
       const form = new FormData();
       form.set("file", file);
       form.set("category", photoCategory);
       form.set("note", photoNote);
       form.set("visibleToClient", String(photoVisible));
-
       const res = await fetch(`/api/grooming/staff/sessions/${sessionId}/photos`, {
         method: "POST",
         body: form,
       });
-      const json = (await res.json()) as { error?: string; squareSync?: SquareSyncResult };
-      if (!res.ok) throw new Error(json.error || "上传失败");
-      setSquareSyncMessage(squareSyncText(json.squareSync));
-      formElement.reset();
+      if (res.status === 401) {
+        window.location.reload();
+        return;
+      }
+      const json = (await res.json()) as { error?: string; squareSync?: SyncResult };
+      if (!res.ok) throw new Error(json.error || "上传图片失败");
+      setSyncMessage(syncText(json.squareSync));
+      setNotice("图片已上传");
+      setEditing(null);
+      const picker = formElement.elements.namedItem("file");
+      if (picker instanceof HTMLInputElement) picker.value = "";
       setPhotoNote("");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "上传失败");
+      setError(err instanceof Error ? err.message : "上传图片失败");
     } finally {
       setSaving(false);
     }
   }
-
   async function saveHealth(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
+    setSyncMessage("");
     try {
       const res = await fetch(`/api/grooming/staff/sessions/${sessionId}/health`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...health, visible_to_client: true }),
+        body: JSON.stringify({
+          ...health,
+          visible_to_client: bundle?.healthCheck?.visible_to_client ?? true,
+        }),
       });
-      const json = (await res.json()) as { error?: string; squareSync?: SquareSyncResult };
-      if (!res.ok) throw new Error(json.error || "保存失败");
-      setSquareSyncMessage(squareSyncText(json.squareSync));
+      if (res.status === 401) {
+        window.location.reload();
+        return;
+      }
+      const json = (await res.json()) as { error?: string; squareSync?: SyncResult };
+      if (!res.ok) throw new Error(json.error || "保存健康检查失败");
+      dirty.current = false;
+      setNotice("健康检查已保存");
+      setEditing(null);
+      setSyncMessage(syncText(json.squareSync));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "保存失败");
+      setError(err instanceof Error ? err.message : "保存健康检查失败");
     } finally {
       setSaving(false);
     }
   }
 
-  async function copyShareLink() {
-    if (!bundle) return;
-    await navigator.clipboard.writeText(bundle.shareUrl);
-    alert("客人链接已复制");
-  }
-
-  if (!bundle) {
+  if (!bundle)
     return (
-      <Shell>
-        <Link className="text-sm font-semibold text-brand-700" href={`/${locale}/grooming/staff`}>← 返回后台</Link>
-        <Card>{error || "正在加载美容进程…"}</Card>
-      </Shell>
+      <StaffShell
+        locale={locale}
+        active="session"
+        title="美容档案"
+        onRefresh={() => void load()}
+        refreshing={refreshing}
+      >
+        <StaffPanel>
+          <p className="text-sm text-ink-600">{error || "正在加载美容档案…"}</p>
+        </StaffPanel>
+      </StaffShell>
+    );
+  const steps = STATUS_OPTIONS.slice(0, 5);
+  const index = steps.findIndex((o) => o.value === bundle.session.status);
+  const next = steps[index + 1],
+    previous = steps[index - 1];
+  const busy = saving || refreshing;
+  const tabs = [
+    ["overview", "概览"],
+    ["timeline", "实时记录"],
+    ["health", "健康检查"],
+    ["photos", "图片档案"],
+  ] as const;
+  function selectTab(value: Tab) {
+    setTab(value);
+    setNotice("");
+    setError("");
+  }
+  async function copy(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setError("");
+      setNotice("客人链接已复制");
+    } catch {
+      setError("无法自动复制，请长按或选中链接复制。");
+    }
+  }
+  const completed = bundle.session.status === "completed";
+  const notes = (
+    <StaffNotes
+      key={bundle.session.id}
+      compact={completed}
+      bundle={bundle}
+      busy={busy}
+      setSaving={setSaving}
+      onSaved={({ request, habits }) => {
+        setBundle({
+          ...bundle,
+          session: { ...bundle.session, internal_notes: request ?? bundle.session.internal_notes },
+          dog: { ...bundle.dog, notes: habits ?? bundle.dog.notes },
+        });
+        setEditing(null);
+        setNotice("");
+        setSyncMessage("");
+        setError("");
+      }}
+    />
+  );
+  const healthEditor = (
+    <HealthForm
+      health={health}
+      previous={bundle.healthCheck}
+      setHealth={(value) => {
+        dirty.current = true;
+        setNotice("");
+        setSyncMessage("");
+        setHealth(value);
+      }}
+      saving={busy}
+      onSubmit={saveHealth}
+    />
+  );
+  const photosEditor = (
+    <PhotoForm
+      photos={bundle.photos}
+      photoCategory={photoCategory}
+      setPhotoCategory={setPhotoCategory}
+      photoNote={photoNote}
+      setPhotoNote={setPhotoNote}
+      photoVisible={photoVisible}
+      setPhotoVisible={setPhotoVisible}
+      showForm={!completed || editing === "photos"}
+      saving={busy}
+      onSubmit={uploadPhoto}
+    />
+  );
+  const timelineEditor = (
+    <Timeline
+      bundle={bundle}
+      updateTitle={updateTitle}
+      updateBody={updateBody}
+      setUpdateTitle={setUpdateTitle}
+      setUpdateBody={setUpdateBody}
+      showForm={!completed || editing === "timeline"}
+      saving={busy}
+      onSubmit={addTimelineUpdate}
+    />
+  );
+  const feedback = (
+    <>
+      <div aria-live="polite">
+        {notice && <p className="staff-alert mb-3">{notice}</p>}
+        {syncMessage && <p className="staff-alert mb-3">{syncMessage}</p>}
+      </div>
+      {error && (
+        <div className="staff-alert staff-error mb-3" role="alert">
+          {error}
+        </div>
+      )}
+    </>
+  );
+  if (completed) {
+    return (
+      <CompletedSession
+        bundle={bundle}
+        locale={locale}
+        busy={busy}
+        onRefresh={load}
+        onCopy={() => copy(bundle.shareUrl)}
+        onReopen={() => changeStatus("ready")}
+        editing={editing}
+        onEdit={(section) => {
+          setEditing(section);
+          setNotice("");
+          setError("");
+          setSyncMessage("");
+        }}
+        feedback={feedback}
+        notes={notes}
+        healthEditor={healthEditor}
+        photos={photosEditor}
+        timeline={timelineEditor}
+      />
     );
   }
-
+  const latest = bundle.updates.at(-1);
   return (
-    <Shell>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link className="text-sm font-semibold text-brand-700" href={`/${locale}/grooming/staff`}>← 返回后台</Link>
-        <button className={outlineButtonClass} onClick={() => void load()}>刷新</button>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
-        <div className="space-y-6">
-          <Card>
-            <p className="text-xs font-semibold tracking-wide text-brand-700">GROOMING SESSION</p>
-            <h1 className="mt-2 text-3xl font-bold">{bundle.dog.name}</h1>
-            <p className="mt-2 text-sm text-ink-600">
-              主人：{bundle.customer.name} · 犬种：{bundle.dog.breed || "-"} · 年龄：{bundle.dog.age || "-"}
-            </p>
-            <div className="mt-4 rounded-2xl bg-brand-50 p-4">
-              <div className="text-sm font-semibold text-brand-900">客人实时链接</div>
-              <div className="mt-2 break-all text-xs text-brand-800">{bundle.shareUrl}</div>
-              {bundle.shareUrl.includes("localhost") || bundle.shareUrl.includes("127.0.0.1") ? (
-                <p className="mt-2 text-xs text-amber-700">
-                  手机不能打开 localhost。手机测试请用电脑的 Network 地址打开后台，例如 http://192.168.x.x:3000，再复制这里的新链接。
+    <StaffShell
+      locale={locale}
+      active="session"
+      title={bundle.dog.name + " 的美容工作区"}
+      subtitle={staffTime(bundle.session.appointment_at || bundle.session.created_at)}
+      onRefresh={() => void load()}
+      refreshing={busy}
+    >
+      {bundle.owner && <Assignment id={bundle.session.id} assigned={bundle.session.staff_ids || []} />}
+      <Delivery id={bundle.session.id} />
+      <div className="staff-grid">
+        <StaffPanel>
+          <div className="staff-session-hero">
+            <div className="flex items-center gap-3">
+              <span className="staff-dog-mark">
+                <PawPrint size={26} />
+              </span>
+              <div className="staff-session-meta">
+                <h2>{bundle.dog.name}</h2>
+                <p>
+                  主人 {bundle.customer.name} · {bundle.dog.breed || "犬种未填"} ·{" "}
+                  {bundle.dog.age || "年龄未填"}
                 </p>
-              ) : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button className={buttonClass} onClick={() => void copyShareLink()}>复制给客人</button>
-                <Link className={outlineButtonClass} href={bundle.shareUrl} target="_blank">打开客人页</Link>
-                <Link className={outlineButtonClass} href={`/${locale}/grooming/dogs/${bundle.dog.id}`}>狗狗档案</Link>
               </div>
             </div>
-            <div className="mt-5">
-              <div className="text-sm font-semibold">当前状态：{statusLabel(bundle.session.status)}</div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {STATUS_OPTIONS.map((status) => (
-                  <button
-                    key={status.value}
-                    className={status.value === bundle.session.status ? buttonClass : outlineButtonClass}
-                    disabled={saving}
-                    onClick={() => void changeStatus(status.value)}
-                  >
-                    {status.label}
-                  </button>
-                ))}
-              </div>
+            <StatusPill status={bundle.session.status} />
+          </div>
+          {index >= 0 && <ProgressSteps status={bundle.session.status} />}
+          <div className="share-row">
+            <div>
+              <strong>客人实时链接</strong>
+              <p>{bundle.shareUrl}</p>
+              {/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(bundle.shareUrl) && (
+                <p>本机链接仅供测试，客人无法远程打开。</p>
+              )}
             </div>
-            {error ? <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-            {squareSyncMessage ? (
-              <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">{squareSyncMessage}</p>
-            ) : null}
-          </Card>
-
-          <Card>
-            <h2 className="font-heading text-xl font-bold">健康检查</h2>
-            <form className="mt-4 space-y-4" onSubmit={saveHealth}>
-              <div className="grid gap-4 md:grid-cols-2">
-                {healthFields.map((field) => (
-                  <label className="block text-sm font-semibold text-ink-700" key={field.key}>
-                    {field.label}
-                    <textarea
-                      className={inputClass}
-                      rows={2}
-                      value={health[field.key]}
-                      onChange={(event) => setHealth({ ...health, [field.key]: event.target.value })}
-                    />
-                  </label>
-                ))}
-              </div>
-              <button className={buttonClass} disabled={saving}>{saving ? "保存中…" : "保存健康记录"}</button>
-            </form>
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <h2 className="font-heading text-xl font-bold">添加实时记录</h2>
-            <form className="mt-4 space-y-4" onSubmit={addTimelineUpdate}>
-              <label className="block text-sm font-semibold text-ink-700">
-                标题
-                <input className={inputClass} value={updateTitle} onChange={(event) => setUpdateTitle(event.target.value)} placeholder="例如：开始吹干 / 指甲已修剪" required />
-              </label>
-              <label className="block text-sm font-semibold text-ink-700">
-                说明
-                <textarea className={inputClass} rows={3} value={updateBody} onChange={(event) => setUpdateBody(event.target.value)} />
-              </label>
-              <button className={buttonClass} disabled={saving}>{saving ? "添加中…" : "添加记录"}</button>
-            </form>
-          </Card>
-
-          <Card>
-            <h2 className="font-heading text-xl font-bold">上传美容图片</h2>
-            <form className="mt-4 space-y-4" onSubmit={uploadPhoto}>
-              <label className="block text-sm font-semibold text-ink-700">
-                分类
-                <select className={inputClass} value={photoCategory} onChange={(event) => setPhotoCategory(event.target.value)}>
-                  {PHOTO_CATEGORIES.map((category) => (
-                    <option key={category.value} value={category.value}>{category.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-semibold text-ink-700">
-                图片
-                <input className={inputClass} type="file" name="file" accept="image/*" required />
-              </label>
-              <label className="block text-sm font-semibold text-ink-700">
-                备注
-                <input className={inputClass} value={photoNote} onChange={(event) => setPhotoNote(event.target.value)} />
-              </label>
-              <label className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-                <input type="checkbox" checked={photoVisible} onChange={(event) => setPhotoVisible(event.target.checked)} />
-                给客人显示
-              </label>
-              <button className={buttonClass} disabled={saving}>{saving ? "上传中…" : "上传图片"}</button>
-            </form>
-          </Card>
-
-          <Card>
-            <h2 className="font-heading text-xl font-bold">时间线</h2>
-            <div className="mt-4 space-y-4">
-              {bundle.updates.map((update) => (
-                <div key={update.id} className="rounded-2xl bg-stone-50 p-4">
-                  <div className="text-sm font-semibold">{update.title}</div>
-                  <div className="mt-1 text-xs text-ink-500">{formatDateTime(update.created_at)} {update.visible_to_client ? "· 客人可见" : "· 内部"}</div>
-                  {update.body ? <p className="mt-2 text-sm text-ink-600">{update.body}</p> : null}
-                </div>
+            <button
+              className="staff-button-secondary"
+              type="button"
+              onClick={() => void copy(bundle.shareUrl)}
+            >
+              <Copy size={16} />
+              复制客人链接
+            </button>
+            <a className="staff-inline" target="_blank" rel="noopener noreferrer" href={bundle.shareUrl}>
+              <ExternalLink size={16} />
+              打开客人页
+            </a>
+          </div>
+        </StaffPanel>
+        <div className="session-grid">
+          <StaffPanel>
+            <div className="staff-tabbar" aria-label="美容记录">
+              {tabs.map(([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={tab === value}
+                  className={"staff-tab " + (tab === value ? "is-active" : "")}
+                  onClick={() => selectTab(value)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          </Card>
-
-          <PhotoGrid photos={bundle.photos} />
+            {feedback}
+            <div hidden={tab !== "overview"}>
+              <div className="staff-grid">
+                {notes}
+                <h2>最近记录</h2>
+                <div>
+                  <strong>{latest?.title || "还没有记录"}</strong>
+                  {latest && (
+                    <p>
+                      {staffTime(latest.created_at)} · {latest.visible_to_client ? "客人可见" : "内部"}
+                    </p>
+                  )}
+                  <p>{latest?.body}</p>
+                </div>
+                <div className="staff-tools">
+                  <span>
+                    {bundle.healthCheck ? "已记录健康检查" : "尚未填写健康检查"} · {bundle.photos.length}{" "}
+                    张图片
+                  </span>
+                  <Link
+                    className="staff-inline"
+                    href={"/" + locale + "/grooming/staff/dogs/" + bundle.dog.id}
+                  >
+                    打开狗狗档案
+                  </Link>
+                </div>
+                <div>
+                  <h3>主人联系方式</h3>
+                  <p>
+                    {bundle.customer.phone || "电话未填"} · {bundle.customer.email || "邮箱未填"}
+                  </p>
+                </div>
+              </div>
+            </div>
+            {tab === "timeline" && timelineEditor}
+            {tab === "health" && (
+              <>
+                <p className="mb-4 text-sm">
+                  {bundle.healthCheck?.visible_to_client === false ? "仅内部可见" : "保存后客人可见"}
+                  {" · 每项单选，再点一次可取消"}
+                </p>
+                {healthEditor}
+              </>
+            )}
+            <div hidden={tab !== "photos"}>{photosEditor}</div>
+          </StaffPanel>
+          <aside className="staff-panel session-actions">
+            <h2>美容操作</h2>
+            <div className="step-actions">
+              {previous && (
+                <button
+                  className="staff-button-secondary"
+                  disabled={busy}
+                  onClick={() => void changeStatus(previous.value)}
+                >
+                  退回上一步
+                </button>
+              )}
+              {next && (
+                <button
+                  className="staff-button"
+                  disabled={busy}
+                  onClick={() => void changeStatus(next.value)}
+                >
+                  <Check size={16} />
+                  {index < 0 ? "恢复预约" : "推进至" + next.label}
+                </button>
+              )}
+            </div>
+            <div className="quick-actions">
+              <button className="staff-button-secondary" onClick={() => selectTab("timeline")}>
+                <Plus size={16} />
+                添加实时记录
+              </button>
+              <button className="staff-button-secondary" onClick={() => selectTab("health")}>
+                <Stethoscope size={16} />
+                健康检查
+              </button>
+              <button className="staff-button-secondary" onClick={() => selectTab("photos")}>
+                <ImagePlus size={16} />
+                上传美容图片
+              </button>
+            </div>
+            {index >= 0 && index < 4 && (
+              <button
+                type="button"
+                className="staff-button-danger"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("确认取消本次美容？客人会看到取消状态，Square 预约不会被取消。"))
+                    void changeStatus("cancelled");
+                }}
+              >
+                取消本次美容
+              </button>
+            )}
+          </aside>
         </div>
       </div>
-    </Shell>
+    </StaffShell>
   );
 }
 
-const healthFields: Array<{ key: keyof typeof EMPTY_HEALTH; label: string }> = [
-  { key: "ears", label: "耳朵" },
-  { key: "nails", label: "指甲" },
-  { key: "paw_pads", label: "脚底" },
-  { key: "skin", label: "皮肤" },
-  { key: "teeth", label: "牙齿" },
-  { key: "matting", label: "毛结" },
-  { key: "abnormalities", label: "异常情况" },
-  { key: "vet_recommendation", label: "就医/护理建议" },
-];
-
-function PhotoGrid({ photos }: { photos: GroomingPhoto[] }) {
+function Timeline({
+  bundle,
+  updateTitle,
+  updateBody,
+  setUpdateTitle,
+  setUpdateBody,
+  showForm,
+  saving,
+  onSubmit,
+}: {
+  bundle: ApiBundle;
+  updateTitle: string;
+  updateBody: string;
+  setUpdateTitle: (value: string) => void;
+  setUpdateBody: (value: string) => void;
+  showForm: boolean;
+  saving: boolean;
+  onSubmit: (event: FormEvent) => void;
+}) {
   return (
-    <Card>
-      <h2 className="font-heading text-xl font-bold">图片档案</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {photos.map((photo) => (
-          <div key={photo.id} className="overflow-hidden rounded-2xl bg-stone-50">
-            {photo.signed_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo.signed_url} alt={photo.note || categoryLabel(photo.category)} className="h-52 w-full object-cover" />
-            ) : (
-              <div className="flex h-52 items-center justify-center text-sm text-ink-500">图片暂不可用</div>
-            )}
-            <div className="p-3 text-sm">
-              <div className="font-semibold">{categoryLabel(photo.category)} {photo.visible_to_client ? "· 客人可见" : "· 内部"}</div>
-              {photo.note ? <div className="mt-1 text-ink-600">{photo.note}</div> : null}
+    <div className="grid gap-6 ">
+      <div hidden={!showForm}>
+        <form className="staff-form" onSubmit={onSubmit}>
+          <h3 className="font-bold text-[#285b3c]">添加实时记录</h3>
+          <label className="staff-field">
+            标题
+            <input
+              className="staff-input"
+              required
+              value={updateTitle}
+              onChange={(e) => setUpdateTitle(e.target.value)}
+              placeholder="例如：开始吹干"
+            />
+          </label>
+          <label className="staff-field">
+            说明
+            <textarea
+              className="staff-input"
+              value={updateBody}
+              onChange={(e) => setUpdateBody(e.target.value)}
+              placeholder="补充过程或与客人的沟通内容"
+            />
+          </label>
+          <button className="staff-button" disabled={saving}>
+            <Plus size={16} />
+            {saving ? "添加中…" : "添加记录"}
+          </button>
+        </form>
+      </div>
+      <div className="staff-list">
+        {bundle.updates.length ? (
+          [...bundle.updates].reverse().map((update) => (
+            <div className="staff-list-row" key={update.id}>
+              <div>
+                <h3>{update.title}</h3>
+                <p>
+                  {staffTime(update.created_at)} · {update.visible_to_client ? "客人可见" : "内部"}
+                </p>
+                {update.body ? <p className="mt-2 text-ink-600">{update.body}</p> : null}
+              </div>
             </div>
-          </div>
+          ))
+        ) : (
+          <p className="text-sm text-ink-500">还没有实时记录。</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function HealthForm({
+  health,
+  previous,
+  setHealth,
+  saving,
+  onSubmit,
+}: {
+  health: typeof EMPTY_HEALTH;
+  previous: GroomingSessionBundle["healthCheck"];
+  setHealth: (value: typeof EMPTY_HEALTH) => void;
+  saving: boolean;
+  onSubmit: (event: FormEvent) => void;
+}) {
+  return (
+    <form className="staff-form" onSubmit={onSubmit}>
+      <div className="staff-health-checks">
+        {healthChoices.map(({ key, label, options }) => {
+          const original = previous?.[key];
+          const legacy = original && !options.includes(original) ? original : null;
+          const selected = health[key];
+          function choose(value: string) {
+            setHealth({ ...health, [key]: selected === value ? "" : value });
+          }
+          return (
+            <div className="staff-health-row" role="group" aria-label={label} key={key}>
+              <span>{label}</span>
+              <div
+                className="staff-health-options"
+                style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+              >
+                {options.map((option) => (
+                  <button
+                    type="button"
+                    key={option}
+                    disabled={saving}
+                    aria-pressed={selected === option}
+                    onClick={() => choose(option)}
+                  >
+                    {selected === option && <Check size={14} aria-hidden />}
+                    {option}
+                  </button>
+                ))}
+                {legacy && (
+                  <button
+                    type="button"
+                    className="staff-health-original"
+                    disabled={saving}
+                    aria-pressed={selected === legacy}
+                    onClick={() => choose(legacy)}
+                  >
+                    {selected === legacy && <Check size={14} aria-hidden />}
+                    <span>原记录 · {legacy}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="staff-form-grid">
+        {healthNotes.map((field) => (
+          <label className="staff-field" key={field.key}>
+            {field.label}
+            <textarea
+              className="staff-input"
+              rows={2}
+              disabled={saving}
+              value={health[field.key]}
+              onChange={(e) => setHealth({ ...health, [field.key]: e.target.value })}
+            />
+          </label>
         ))}
       </div>
-    </Card>
+      <button className="staff-button" disabled={saving}>
+        <Save size={16} />
+        {saving ? "保存中…" : "保存健康检查"}
+      </button>
+    </form>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-stone-50 px-4 py-8 text-ink-900"><div className="mx-auto max-w-6xl">{children}</div></div>;
+function PhotoForm({
+  photos,
+  photoCategory,
+  setPhotoCategory,
+  photoNote,
+  setPhotoNote,
+  photoVisible,
+  setPhotoVisible,
+  showForm,
+  saving,
+  onSubmit,
+}: {
+  photos: GroomingPhoto[];
+  photoCategory: string;
+  setPhotoCategory: (value: string) => void;
+  photoNote: string;
+  setPhotoNote: (value: string) => void;
+  photoVisible: boolean;
+  setPhotoVisible: (value: boolean) => void;
+  showForm: boolean;
+  saving: boolean;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <div className="grid gap-6 ">
+      <div hidden={!showForm}>
+        <form className="staff-form" onSubmit={onSubmit}>
+          <h3 className="font-bold text-[#285b3c]">上传美容图片</h3>
+          <label className="staff-field">
+            分类
+            <select
+              className="staff-input"
+              value={photoCategory}
+              onChange={(e) => setPhotoCategory(e.target.value)}
+            >
+              {PHOTO_CATEGORIES.map((category) => (
+                <option key={category.value} value={category.value}>
+                  {category.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="staff-field">
+            图片
+            <input className="staff-input" type="file" name="file" accept="image/*" required />
+          </label>
+          <label className="staff-field">
+            备注
+            <input className="staff-input" value={photoNote} onChange={(e) => setPhotoNote(e.target.value)} />
+          </label>
+          <label className="flex min-h-[44px] items-center gap-2 text-sm font-bold text-ink-700">
+            <input
+              type="checkbox"
+              checked={photoVisible}
+              onChange={(e) => setPhotoVisible(e.target.checked)}
+            />
+            给客人显示
+          </label>
+          <button className="staff-button" disabled={saving}>
+            <ImagePlus size={16} />
+            {saving ? "上传中…" : "上传图片"}
+          </button>
+        </form>
+      </div>
+      <div className="staff-photo-grid">
+        {photos.length ? (
+          photos.map((photo) => (
+            <figure className="staff-photo" key={photo.id}>
+              {photo.signed_url ? (
+                <Image
+                  unoptimized
+                  width={400}
+                  height={300}
+                  src={photo.signed_url}
+                  alt={photo.note || categoryLabel(photo.category)}
+                />
+              ) : (
+                <div className="flex h-[180px] items-center justify-center text-xs text-ink-500">
+                  图片暂不可用
+                </div>
+              )}
+              <figcaption>
+                {categoryLabel(photo.category)} · {photo.visible_to_client ? "客人可见" : "内部"}
+                {photo.note ? ` · ${photo.note}` : ""}
+              </figcaption>
+            </figure>
+          ))
+        ) : (
+          <p className="text-sm text-ink-500">还没有美容图片。</p>
+        )}
+      </div>
+    </div>
+  );
 }
 
-function Card({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-black/5 md:p-8">{children}</div>;
-}
-
-type SquareSyncResult =
-  | { synced?: boolean; skipped?: boolean; reason?: string; error?: string }
-  | null
-  | undefined;
-
-function squareSyncText(result: SquareSyncResult) {
+const healthChoices: Array<{ key: keyof typeof EMPTY_HEALTH; label: string; options: string[] }> = [
+  { key: "ears", label: "耳朵", options: ["健康", "比较脏", "疑似发炎"] },
+  { key: "nails", label: "指甲", options: ["健康", "血线长", "指甲长"] },
+  { key: "paw_pads", label: "脚底", options: ["健康", "趾间炎", "红肿"] },
+  { key: "skin", label: "皮肤", options: ["健康", "红肿", "掉毛"] },
+  { key: "teeth", label: "牙齿", options: ["健康", "牙结石"] },
+  { key: "matting", label: "毛结", options: ["无", "少量", "大量"] },
+];
+const healthNotes: Array<{ key: keyof typeof EMPTY_HEALTH; label: string }> = [
+  { key: "abnormalities", label: "异常情况" },
+  { key: "vet_recommendation", label: "护理建议" },
+];
+type SyncResult = { synced?: boolean; skipped?: boolean; reason?: string; error?: string } | null | undefined;
+function syncText(result: SyncResult) {
   if (!result) return "";
   if (result.synced) return "已自动同步到 Square 预约备注。";
-  if (result.error) return `本地已保存，但 Square 备注同步失败：${result.error}`;
-  if (result.skipped) return result.reason ? `未同步 Square：${result.reason}` : "";
-  return "";
+  if (result.error) return `本地已保存，但 Square 同步失败：${result.error}`;
+  return result.skipped ? "已保存到本地，未同步 Square。" : "";
 }
