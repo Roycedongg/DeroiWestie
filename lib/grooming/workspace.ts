@@ -6,14 +6,23 @@ import type {
 } from "./types";
 
 export const zone = "America/Vancouver";
-const calendar = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: zone,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+// B.C. kept UTC−7 after the 2026 spring transition. Some Node and mobile
+// runtimes still ship older timezone data that switches back in November.
+export function vancouverZone(date: Date) {
+  return date.getTime() >= Date.UTC(2026, 2, 8, 10) ? "Etc/GMT+7" : zone;
+}
+const dateFormat = (timeZone: string) =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+const historicCalendar = dateFormat(zone);
+const pacificCalendar = dateFormat("Etc/GMT+7");
 export function localDay(date: string | Date = new Date()) {
-  return calendar.format(new Date(date));
+  const at = new Date(date);
+  return (vancouverZone(at) === zone ? historicCalendar : pacificCalendar).format(at);
 }
 
 export function dayStart(day: string, offset = 0) {
@@ -25,7 +34,7 @@ export function dayStart(day: string, offset = 0) {
   const hour = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     hourCycle: "h23",
-    timeZone: zone,
+    timeZone: vancouverZone(new Date(utc)),
   }).format(utc);
   return new Date(utc + (24 - Number(hour)) * 3600000).toISOString();
 }
@@ -33,7 +42,7 @@ export function dayStart(day: string, offset = 0) {
 export function staffTime(value?: string | null, timeOnly = false) {
   if (!value) return "时间待定";
   return new Date(value).toLocaleString("zh-CN", {
-    timeZone: zone,
+    timeZone: vancouverZone(new Date(value)),
     ...(!timeOnly && { year: "numeric", month: "short", day: "numeric" }),
     hour: "2-digit",
     minute: "2-digit",
@@ -53,7 +62,11 @@ export function isCancelled(booking: SquareBookingSummary) {
 export function organizeDay(date: string, sessions: Visit[], bookings: SquareBookingSummary[]) {
   const current = sessions.filter(({ session }) => activeStatuses.includes(session.status));
   const todayBookings = bookings.filter((b) => b.startAt && localDay(b.startAt) === date);
-  const linked = new Set(sessions.filter(({ session }) => session.status !== "cancelled").map(({ session }) => session.square_booking_id));
+  const linked = new Set(
+    sessions
+      .filter(({ session }) => session.status !== "cancelled")
+      .map(({ session }) => session.square_booking_id),
+  );
   const today = sessions.filter(
     ({ session }) => localDay(session.appointment_at || session.created_at) === date,
   );
@@ -191,4 +204,69 @@ export function bookingMatch(b: SquareBookingSummary, dogs: GroomingDogProfileSu
     );
     return same.length === 1 && !same[0].session.square_booking_id ? same : [];
   });
+}
+
+// Calendar arithmetic uses civil dates. Vancouver timestamps are converted only at the API boundary.
+export function shiftDay(day: string, offset: number) {
+  const date = new Date(day + "T12:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+export function weekStart(day: string) {
+  const index = new Date(day + "T12:00:00Z").getUTCDay();
+  return shiftDay(day, -((index + 6) % 7));
+}
+
+export type Appointment = {
+  key: string;
+  time: string;
+  title: string;
+  status: GroomingStatus;
+  booking?: SquareBookingSummary;
+  visits: Visit[];
+};
+
+export function weekAgenda(
+  monday: string,
+  bookings: SquareBookingSummary[],
+  sessions: Visit[],
+  dogs: GroomingDogProfileSummary[],
+) {
+  const days = Array.from({ length: 7 }, (_, i) => ({
+    date: shiftDay(monday, i),
+    entries: [] as Appointment[],
+  }));
+  const add = (entry: Appointment) => {
+    const date = localDay(entry.time);
+    days.find((d) => d.date === date)?.entries.push(entry);
+  };
+  const booked = new Set<string>();
+  for (const b of bookings) {
+    if (!b.startAt || booked.has(b.id)) continue;
+    booked.add(b.id);
+    const visits = sessions.filter(
+      (v) => v.session.square_booking_id === b.id && v.session.status !== "cancelled",
+    );
+    const info = bookingDogs(b, dogs);
+    const names = visits.map((v) => v.dog.name);
+    if (visits.length && info.explicit) {
+      for (const d of info.candidates) if (!visits.some((v) => v.dog.id === d.dog.id)) names.push(d.dog.name);
+    }
+    add({
+      key: b.id,
+      time: b.startAt,
+      title: names.join(" / ") || info.title,
+      status: isCancelled(b) ? "cancelled" : visits[0]?.session.status || "scheduled",
+      booking: b,
+      visits,
+    });
+  }
+  for (const v of sessions) {
+    const s = v.session;
+    if (!s.appointment_at || (s.square_booking_id && booked.has(s.square_booking_id))) continue;
+    add({ key: "local-" + s.id, time: s.appointment_at, title: v.dog.name, status: s.status, visits: [v] });
+  }
+  for (const d of days) d.entries.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  return days;
 }

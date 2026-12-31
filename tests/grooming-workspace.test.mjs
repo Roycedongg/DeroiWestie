@@ -1,9 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayStart, localDay, organizeDay, matchingDogs, matchProfiles, squareLinkStatus, filterDogs } from "../lib/grooming/workspace.ts";
+import {
+  dayStart,
+  localDay,
+  organizeDay,
+  matchingDogs,
+  matchProfiles,
+  squareLinkStatus,
+  filterDogs,
+} from "../lib/grooming/workspace.ts";
 
 test("Vancouver dates use the local midnight offset, including clock changes", () => {
-  assert.equal(localDay("2026-12-30T07:59:00Z"), "2026-12-29");
+  assert.equal(localDay("2026-12-30T06:59:00Z"), "2026-12-29");
+  assert.equal(localDay("2026-12-30T07:00:00Z"), "2026-12-30");
+  assert.equal(dayStart("2026-12-30"), "2026-12-30T07:00:00.000Z");
+  assert.equal(dayStart("2026-03-08"), "2026-03-08T08:00:00.000Z");
+  assert.equal(dayStart("2026-03-09"), "2026-03-09T07:00:00.000Z");
   assert.equal(dayStart("2025-03-09"), "2025-03-09T08:00:00.000Z");
   assert.equal(dayStart("2025-03-09", 1), "2025-03-10T07:00:00.000Z");
   assert.throws(() => dayStart("2026-02-30"));
@@ -31,10 +43,21 @@ test("count a linked visit once, exclude cancelled and future bookings, retain o
   assert.equal(day.counts.in_progress, 0);
 });
 
-const customer = { id: "lin", name: "Lin", phone: "+1 (604) 555-0101", email: "lin@example.test", square_customer_id: "owner" };
+const customer = {
+  id: "lin",
+  name: "Lin",
+  phone: "+1 (604) 555-0101",
+  email: "lin@example.test",
+  square_customer_id: "owner",
+};
 const dogs = ["Mochi", "Coco"].map((name, i) => ({
-  dog: { name }, customer, sessionCount: i + 1,
-  latestSession: { status: i ? "ready" : "completed", created_at: i ? "2026-12-29T18:00:00Z" : "2026-11-20T18:00:00Z" },
+  dog: { name },
+  customer,
+  sessionCount: i + 1,
+  latestSession: {
+    status: i ? "ready" : "completed",
+    created_at: i ? "2026-12-29T18:00:00Z" : "2026-11-20T18:00:00Z",
+  },
 }));
 
 test("return all siblings and reject conflicting Square identities", () => {
@@ -43,11 +66,16 @@ test("return all siblings and reject conflicting Square identities", () => {
   assert.equal(matchingDogs(dogs, { squareCustomerId: "other", phone: customer.phone }).length, 0);
 });
 
-const manual = dogs.map(d => ({ ...d, customer: { ...customer, id: "manual", square_customer_id: null } }));
+const manual = dogs.map((d) => ({ ...d, customer: { ...customer, id: "manual", square_customer_id: null } }));
 test("prefer the exact Square owner and their dogs over another owner sharing a phone", () => {
-  assert.deepEqual(matchingDogs([...manual, ...dogs], {
-    squareCustomerId: "owner", phone: customer.phone, email: "new@example.test",
-  }), dogs);
+  assert.deepEqual(
+    matchingDogs([...manual, ...dogs], {
+      squareCustomerId: "owner",
+      phone: customer.phone,
+      email: "new@example.test",
+    }),
+    dogs,
+  );
   assert.equal(squareLinkStatus(dogs[0]), "已关联 Square");
   assert.equal(squareLinkStatus(manual[0]), "未关联 Square");
 });
@@ -87,4 +115,45 @@ test("combine archive search with date, latest status and visit count", () => {
   assert.deepEqual(filterDogs(dogs, query, "2026-12-29"), [dogs[1]]);
   query.set("q", "mochi");
   assert.deepEqual(filterDogs(dogs, query, "2026-12-29"), []);
+});
+
+test("weekly schedule crosses years and Vancouver clock changes without skipping days", async () => {
+  const { shiftDay, weekStart, weekAgenda } = await import("../lib/grooming/workspace.ts");
+  assert.equal(weekStart("2027-01-03"), "2026-12-28");
+  assert.equal(shiftDay("2026-12-28", 7), "2027-01-04");
+  assert.equal(weekStart("2027-01-04"), "2027-01-04");
+  const days = weekAgenda(
+    "2025-03-03",
+    [
+      { id: "early", customerName: "Sunday", startAt: "2025-03-10T06:59:00Z" },
+      { id: "late", customerName: "Monday", startAt: "2025-03-10T07:00:00Z" },
+    ],
+    [],
+    [],
+  );
+  assert.equal(days.length, 7);
+  assert.deepEqual(
+    days[6].entries.map((x) => x.title),
+    ["Sunday"],
+  );
+});
+
+test("week sorts local and Square appointments, keeps siblings together and marks cancellations", async () => {
+  const { weekAgenda } = await import("../lib/grooming/workspace.ts");
+  const b = { id: "sq", startAt: "2026-12-31T20:30:00Z", customerName: "Owner" };
+  const visits = ["Poppy", "Mocha", "Yoyo"].map((name, i) => ({
+    session: {
+      id: name,
+      square_booking_id: i === 2 ? null : "sq",
+      appointment_at: "2026-12-31T18:30:00Z",
+      status: "scheduled",
+    },
+    dog: { name, id: name },
+  }));
+  const days = weekAgenda("2026-12-28", [b, b, { ...b, id: "cx", status: "CANCELLED" }], visits, []);
+  assert.deepEqual(
+    days[3].entries.map((x) => x.title),
+    ["Yoyo", "Poppy / Mocha", "Owner"],
+  );
+  assert.equal(days[3].entries[2].status, "cancelled");
 });

@@ -1,12 +1,17 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import BookingWeek, { dayLabel } from "./BookingWeek";
 import { CalendarDays, ChevronRight, Plus, Scissors, ArrowRight, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { StaffPanel, StaffShell, StatusPill, EmptyState } from "./StaffShell";
 import { STATUS_OPTIONS } from "./ui";
 import {
   bookingDogs,
+  localDay,
+  weekStart,
+  weekAgenda,
   isCancelled,
   staffTime,
   zone,
@@ -43,37 +48,64 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
   const [preset, setPreset] = useState(dogId);
   const [filter, setFilter] = useState("");
   const base = "/" + locale + "/grooming";
-  const load = useCallback(async (signal?: AbortSignal, decision?: string) => {
-    try {
-      const res = await fetch("/api/grooming/staff/dashboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm: decision }),
-        cache: "no-store",
-        signal,
-      });
-      if (res.status === 401) {
-        window.location.reload();
-        return;
-      }
-      if (!res.ok) throw new Error();
-      const json: Dashboard = await res.json();
-      setData(json);
+  const param = useSearchParams().get("date");
+  const chosen =
+    param &&
+    /^[1-9]\d{3}-\d{2}-\d{2}$/.test(param) &&
+    Number.isFinite(Date.parse(param)) &&
+    new Date(param).toISOString().slice(0, 10) === param
+      ? param
+      : localDay();
+  const monday = view === "schedule" ? weekStart(chosen) : "";
+  const selectDate = (day: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("date", day);
+    window.history.replaceState(null, "", url);
+  };
+  const activeRequest = useRef<AbortController | null>(null);
+  const load = useCallback(
+    async (decision?: string) => {
+      activeRequest.current?.abort();
+      const controller = new AbortController();
+      activeRequest.current = controller;
+      const signal = controller.signal;
+      setLoading(true);
       setError("");
-    } catch {
-      if (!signal?.aborted) setError("工作台加载失败，请刷新重试。");
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, []);
+      try {
+        const res = await fetch(
+          "/api/grooming/staff/dashboard" + (monday ? "?range=week&date=" + monday : ""),
+          {
+            method: monday ? "GET" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: monday ? undefined : JSON.stringify({ confirm: decision }),
+            cache: "no-store",
+            signal,
+          },
+        );
+        if (res.status === 401) {
+          window.location.reload();
+          return;
+        }
+        if (!res.ok) throw new Error();
+        const json: Dashboard = await res.json();
+        if (signal.aborted) return;
+        setData(json);
+        setError("");
+      } catch {
+        if (!signal?.aborted) setError("工作台加载失败，请刷新重试。");
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [monday],
+  );
   useEffect(() => {
     if (!authenticated) return;
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
+    void load();
+    return () => activeRequest.current?.abort();
   }, [authenticated, load]);
   if (!authenticated) return <Login locale={locale} />;
-  const heading = { dashboard: "美容师工作台", session: "当前美容", schedule: "预约 / 最近记录" }[view];
+  const heading = { dashboard: "美容师工作台", session: "当前美容", schedule: "预约日历" }[view];
   const date = data
     ? new Date(data.date + "T12:00:00Z").toLocaleDateString("zh-CN", {
         timeZone: zone,
@@ -108,12 +140,13 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
   const content = () => {
     if (!data) return loading ? <p role="status">正在加载美容进程…</p> : null;
     const scheduled = view === "schedule";
-    const bookings = scheduled ? data.squareBookings : data.todayBookings;
+    const otherWeek = scheduled && data.date !== monday;
+    const bookings = scheduled ? (otherWeek ? [] : data.squareBookings) : data.todayBookings;
+    const days = scheduled ? weekAgenda(monday, bookings, otherWeek ? [] : data.sessions, data.dogs) : [];
+    const dayEntries = days.find((d) => d.date === chosen)?.entries || [];
     const sessions = data.sessions;
     const linked = sessions.filter((x) => x.session.square_booking_id && x.session.status !== "cancelled");
-    const visits = new Map(
-      linked.map((x) => [x.session.square_booking_id, x]),
-    );
+    const visits = new Map(linked.map((x) => [x.session.square_booking_id, x]));
     const remaining = (b: SquareBookingSummary) => {
       const info = bookingDogs(b, data.dogs);
       return info.explicit
@@ -201,7 +234,11 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
             <StatusPill status="cancelled" />
           ) : (
             <span className="staff-inline">
-              {info.blocked || info.conflicts.length ? "核对" : info.matches.length > 1 ? "选择狗狗" : "已预约"}
+              {info.blocked || info.conflicts.length
+                ? "核对"
+                : info.matches.length > 1
+                  ? "选择狗狗"
+                  : "已预约"}
               <ChevronRight size={15} />
             </span>
           )}
@@ -248,7 +285,7 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
         <div className="staff-tools">
           <span className="staff-inline">
             <RefreshCw size={15} />
-            {sync}
+            {otherWeek ? (error ? "本周读取失败" : "正在读取预约…") : sync}
           </span>
           <div className="flex flex-wrap items-center gap-4">
             {view === "dashboard" && (
@@ -274,7 +311,7 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
               disabled={loading}
               className="staff-button-secondary"
               onClick={() => {
-                if (confirm(d.label + "？")) void load(undefined, d.key);
+                if (confirm(d.label + "？")) void load(d.key);
               }}
             >
               核对并确认
@@ -298,6 +335,22 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
             ))}
           </div>
         )}
+        {scheduled && (
+          <BookingWeek
+            days={days}
+            selected={chosen}
+            select={selectDate}
+            base={base}
+            pending={otherWeek && !error}
+            unavailable={otherWeek || !!data.squareError || !data.squareConfigured}
+            open={(entry) => {
+              if (entry.booking && !entry.visits.length && entry.status !== "cancelled") {
+                setPreset(undefined);
+                setSelected(entry.booking);
+              } else document.getElementById("daily-agenda")?.scrollIntoView({ block: "nearest" });
+            }}
+          />
+        )}
         <div
           className={
             view === "session" || (showFiltered && filter === "scheduled")
@@ -308,11 +361,13 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
           <StaffPanel>
             <div className="staff-panel-heading">
               <h2>
-                {scheduled
-                  ? "未来 31 天预约"
-                  : showFiltered
-                    ? "今日 · " + STATUS_OPTIONS.find((o) => o.value === filter)?.label
-                    : "当前美容"}
+                {scheduled ? (
+                  <span id="daily-agenda">{dayLabel(chosen)} · 当日预约</span>
+                ) : showFiltered ? (
+                  "今日 · " + STATUS_OPTIONS.find((o) => o.value === filter)?.label
+                ) : (
+                  "当前美容"
+                )}
               </h2>
               {showFiltered ? (
                 <button className="staff-inline" onClick={() => setFilter("")}>
@@ -327,10 +382,28 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
             </div>
             <div className="staff-list">
               {scheduled ? (
-                bookings.length ? (
-                  bookings.map(renderBooking)
+                otherWeek ? (
+                  <p role="status">{error ? "请刷新重试" : "正在加载…"}</p>
+                ) : dayEntries.length ? (
+                  dayEntries.map((entry) => {
+                    const booking = entry.booking;
+                    if (booking && (!entry.visits.length || entry.status === "cancelled"))
+                      return renderBooking(booking);
+                    return (
+                      <div key={entry.key} className="staff-list">
+                        {entry.visits.map((v) =>
+                          renderVisit({ ...v, session: { ...v.session, appointment_at: entry.time } }),
+                        )}
+                        {booking && remaining(booking).length > 0 && renderBooking(booking)}
+                      </div>
+                    );
+                  })
                 ) : (
-                  <EmptyState icon={CalendarDays} title="暂无预约" body="可以为到店客人手动建档。" />
+                  <p className="week-empty">
+                    {data.squareError || !data.squareConfigured
+                      ? "暂无本地预约，Square 数据不可用"
+                      : "当天暂无预约"}
+                  </p>
                 )
               ) : rows.length ? (
                 rows
@@ -390,7 +463,7 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
       active={view}
       locale={locale}
       title={heading}
-      subtitle={date && date + " · 温哥华时间"}
+      subtitle={view === "schedule" ? "周一至周日 · 温哥华时间" : date && date + " · 温哥华时间"}
       onRefresh={() => {
         setLoading(true);
         void load();

@@ -12,7 +12,8 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const date = url.searchParams.get("date") || localDay();
     const startAtMin = dayStart(date);
-    const startAtMax = dayStart(date, 31);
+    const weekly = req.method === "GET" && url.searchParams.get("range") === "week";
+    const startAtMax = dayStart(date, weekly ? 7 : 31);
 
     let squareError: string | null = null;
 
@@ -64,6 +65,10 @@ export async function GET(req: Request) {
       sessions: sessions.filter(
         ({ session }, i) =>
           i < 40 ||
+          (weekly &&
+            session.appointment_at &&
+            Date.parse(session.appointment_at) >= Date.parse(startAtMin) &&
+            Date.parse(session.appointment_at) < Date.parse(startAtMax)) ||
           (session.square_booking_id && squareBookings.some((b) => b.id === session.square_booking_id)),
       ),
       dogs,
