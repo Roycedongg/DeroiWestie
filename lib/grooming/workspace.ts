@@ -173,7 +173,7 @@ export function bookingDogs(b: SquareBookingSummary, dogs: GroomingDogProfileSum
     ...result,
     candidates,
     explicit: named.length > 0,
-    title: candidates.map((x) => x.dog.name).join(" / ") || (result.blocked ? "档案待核对" : "待补狗名"),
+    title: candidates.map((x) => x.dog.name).join(" / ") || b.customerName?.trim() || "Square 预约",
   };
 }
 export function bookingMatch(b: SquareBookingSummary, dogs: GroomingDogProfileSummary[], visits: Visit[]) {

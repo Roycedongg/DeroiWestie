@@ -110,14 +110,15 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
     const scheduled = view === "schedule";
     const bookings = scheduled ? data.squareBookings : data.todayBookings;
     const sessions = data.sessions;
+    const linked = sessions.filter((x) => x.session.square_booking_id && x.session.status !== "cancelled");
     const visits = new Map(
-      sessions.filter((x) => x.session.square_booking_id).map((x) => [x.session.square_booking_id, x]),
+      linked.map((x) => [x.session.square_booking_id, x]),
     );
     const remaining = (b: SquareBookingSummary) => {
       const info = bookingDogs(b, data.dogs);
       return info.explicit
         ? info.candidates.filter(
-            (d) => !sessions.some((v) => v.session.square_booking_id === b.id && v.dog.id === d.dog.id),
+            (d) => !linked.some((v) => v.session.square_booking_id === b.id && v.dog.id === d.dog.id),
           )
         : [];
     };
@@ -185,10 +186,11 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
       const info = bookingDogs(b, data.dogs);
       const left = remaining(b);
       const visit = left.length ? undefined : visits.get(b.id);
+      const names = left.length ? left : linked.filter((v) => v.session.square_booking_id === b.id);
       const label = (
         <>
           <div>
-            <h3>{left.length ? left.map((d) => d.dog.name).join(" / ") : info.title}</h3>
+            <h3>{names.map((d) => d.dog.name).join(" / ") || info.title}</h3>
             <p>
               {staffTime(b.startAt, !scheduled)} · {b.serviceName || "美容预约"}
             </p>
@@ -199,13 +201,7 @@ export default function StaffDashboard({ locale, authenticated, view, dogId }: P
             <StatusPill status="cancelled" />
           ) : (
             <span className="staff-inline">
-              {info.blocked
-                ? "核对"
-                : info.matches.length > 1
-                  ? "选择狗狗"
-                  : info.matches.length
-                    ? "已预约"
-                    : "建档"}
+              {info.blocked || info.conflicts.length ? "核对" : info.matches.length > 1 ? "选择狗狗" : "已预约"}
               <ChevronRight size={15} />
             </span>
           )}

@@ -118,3 +118,14 @@ test("owner names alone do not auto-link unrelated dogs", () => {
   assert.equal(bookingMatch(b, dogs, [visit]).length, 1);
   assert.equal(bookingMatch(b, dogs, [visit, visit]).length, 0);
 });
+
+test("unmatched appointments display the original Square name without creating a dog match", () => {
+  for (const name of ["Lin Chen", "Lin (Mochi, Coco)", "小白 / Amy"]) {
+    const booking = { customerName: name, customerId: "new", serviceName: "Grooming" };
+    const result = bookingDogs(booking, []);
+    assert.equal(result.title, name);
+    assert.equal(result.candidates.length, 0);
+    assert.equal(result.explicit, false);
+  }
+  assert.equal(bookingDogs({ customerName: " " }, []).title, "Square 预约");
+});
