@@ -2,7 +2,8 @@ import { requireStaff, checkAssignment } from "@/lib/grooming/auth";
 import { owner, type Member } from "@/lib/grooming/team";
 import { sbSelect, sbPatch } from "@/lib/grooming/supabase-rest";
 import { fail, ok, readJson, stringField } from "@/lib/grooming/api-helpers";
-import { listDashboardSessions } from "@/lib/grooming/repository";
+import { verifiedReceipt } from "@/lib/grooming/square";
+import { getCustomer, listDashboardSessions } from "@/lib/grooming/repository";
 import { localDay, dayStart } from "@/lib/grooming/workspace";
 import {
   check,
@@ -158,6 +159,30 @@ export async function POST(req: Request) {
         adjustment: 0,
         closed: false,
       });
+    } else if (action === "squareReceive") {
+      const ids = input.ids;
+      check(
+        bill &&
+          Array.isArray(ids) &&
+          ids.includes(id) &&
+          ids.every((i) => l.bills[i]?.customer === bill.customer && l.bills[i]?.day === bill.day),
+        "请核对同日同一主人的账单",
+      );
+      const key = (await getCustomer(bill.customer)).square_customer_id;
+      check(key, "请先关联 Square 客户");
+      const paymentId = field("payment");
+      const reference = "sq:" + paymentId;
+      check(!l.payments.some((p) => p.id === reference), "该笔 Square 付款已经登记");
+      const r = await verifiedReceipt(paymentId, key);
+      check(
+        r && localDay(r.at) === bill.day && !r.refunded && r.total === input.total && r.tip === input.tip,
+        "付款信息已变更或已退款，请重新核对",
+      );
+      check(
+        !r.tip || ids.reduce((n, i) => n + l.bills[i].tip, 0) === r.tip,
+        "请先按 Square 实收小费核对账单",
+      );
+      receive(l, ids, r.total, "Square", bill.day, reference);
     } else if (action === "receive") {
       check(Array.isArray(input.ids), "请选择账单");
       await Promise.all(input.ids.map((i) => checkAssignment(me, i)));

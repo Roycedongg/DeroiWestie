@@ -206,3 +206,36 @@ export async function updateSquareName(id: string, family_name: string, version:
     body: JSON.stringify({ family_name, version, idempotency_key: randomUUID() }),
   });
 }
+
+import { matchReceipt, type SquareReceipt, type MatchedReceipt } from "./payment-match";
+import { dayStart, localDay } from "./workspace";
+
+export async function squareReceipts(customer: string, day: string) {
+  const params = new URLSearchParams({ begin_time: dayStart(day), end_time: dayStart(day, 1), limit: "100" });
+  const receipts: MatchedReceipt[] = [];
+  do {
+    const result = await squareFetch<{ payments?: SquareReceipt[]; cursor?: string }>(
+      "/v2/payments?" + params,
+      { signal: AbortSignal.timeout(12000), redirect: "error" },
+    ).catch(() => {
+      throw Error("Square 付款查询失败，请稍后重试");
+    });
+    for (const payment of result.payments || []) {
+      const match = matchReceipt(payment, customer);
+      if (match && localDay(match.at) === day) receipts.push(match);
+    }
+    if (!result.cursor) break;
+    params.set("cursor", result.cursor);
+  } while (true);
+  return receipts;
+}
+export async function verifiedReceipt(id: string, customer: string) {
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) throw Error("付款编号无效");
+  const r = await squareFetch<{ payment: SquareReceipt }>("/v2/payments/" + id, {
+    signal: AbortSignal.timeout(12000),
+    redirect: "error",
+  }).catch(() => {
+    throw Error("无法核实 Square 实收");
+  });
+  return r.payment?.id === id ? matchReceipt(r.payment, customer) : null;
+}

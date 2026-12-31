@@ -5,6 +5,9 @@ type Info = {
   collected?: string;
   published?: string;
   ready: boolean;
+  email: boolean;
+  address?: string;
+  phone?: string;
   choices: { id: string; name: string }[];
   messages: { group: string; state: string; kind: string; time?: string }[];
 };
@@ -16,7 +19,7 @@ const labels: Record<string, string> = {
   reportSMS: "报告短信",
   reportEmail: "报告邮件",
   manual: "需人工跟进",
-  sent: "已发送",
+  sent: "已提交发送",
   queued: "等待发送",
   sending: "发送中",
   confirmed: "已确认",
@@ -32,7 +35,7 @@ export default function Delivery({ id, completed = false }: { id: string; comple
     const r = await fetch("/api/grooming/staff/delivery", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, consent, ...body }),
+      body: JSON.stringify({ id, consent, phone: info?.phone, address: info?.address, ...body }),
     });
     const v = await r.json();
     if (!r.ok) throw Error(v.error || "操作失败");
@@ -44,7 +47,10 @@ export default function Delivery({ id, completed = false }: { id: string; comple
     try {
       if (body) await post(body);
       set(await post({ action: "load" }));
-      if (body) notify("已记录，请核对下方状态");
+      if (body) {
+        permit(false);
+        notify("已记录，请核对下方各渠道状态");
+      }
     } catch (e) {
       notify(e instanceof Error ? e.message : "请稍后重试");
     } finally {
@@ -62,7 +68,9 @@ export default function Delivery({ id, completed = false }: { id: string; comple
     return () => clearInterval(timer);
   });
   const open = info?.messages.find(
-    (m) => m.kind === "pickup" && ["queued", "sending", "sent", "manual", "confirmed"].includes(m.state),
+    (m) =>
+      ["pickup", "change"].includes(m.kind) &&
+      ["queued", "sending", "sent", "manual", "confirmed"].includes(m.state),
   );
   return (
     <details
@@ -79,9 +87,18 @@ export default function Delivery({ id, completed = false }: { id: string; comple
       </p>
       {info && (
         <fieldset disabled={busy} className="staff-form min-w-0">
-          {!info.ready ? (
-            <p className="staff-alert">外发未配置，请人工联系。确认发布后可复制客人链接。</p>
-          ) : (
+          {!info.ready && <p className="text-sm">短信与自动电话尚未启用，请人工联系接回。</p>}
+          {info.ready && <p>接收号码 · {info.phone || "请补充电话"}</p>}
+          {completed && (
+            <p className="break-all">
+              {info.email
+                ? "报告邮箱 · " + info.address
+                : info.address
+                  ? "邮件服务未配置"
+                  : "请在档案中补充有效邮箱以发送 PDF"}
+            </p>
+          )}
+          {(info.ready || (completed && info.email)) && (
             <label>
               <input type="checkbox" checked={consent} onChange={(e) => permit(e.target.checked)} />{" "}
               已核实接收人、联系许可及退订情况
@@ -93,14 +110,36 @@ export default function Delivery({ id, completed = false }: { id: string; comple
               <button className="staff-button-secondary" onClick={() => run({ action: "publish" })}>
                 {info.published ? "确认更新，不重发" : "确认发布到客人页"}
               </button>
-              {info.ready && (
-                <button
-                  className="staff-button"
-                  disabled={!consent}
-                  onClick={() => run({ action: "publish", send: true, sms: true, email: true })}
+              {(info.email || (info.ready && info.phone)) && (
+                <form
+                  key={String(info.email) + info.phone}
+                  className="staff-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = new FormData(e.currentTarget);
+                    const sms = form.has("sms"),
+                      email = form.has("email");
+                    if (!sms && !email) {
+                      notify("请选择发送方式");
+                      return;
+                    }
+                    void run({ action: "publish", send: true, sms, email });
+                  }}
                 >
-                  确认发布并发送短信和邮件
-                </button>
+                  {info.email && (
+                    <label>
+                      <input type="checkbox" name="email" defaultChecked /> 邮件附 PDF
+                    </label>
+                  )}
+                  {info.ready && info.phone && (
+                    <label>
+                      <input type="checkbox" name="sms" defaultChecked /> 短信发送报告链接
+                    </label>
+                  )}
+                  <button className="staff-button" disabled={!consent}>
+                    {info.published ? "确认更新并重新发送" : "确认发布并发送"}
+                  </button>
+                </form>
               )}
             </>
           )}
@@ -152,7 +191,7 @@ export default function Delivery({ id, completed = false }: { id: string; comple
               </label>
               {!open && (
                 <label>
-                  <input type="checkbox" name="voice" /> 客人同意未确认时接听自动电话
+                  <input type="checkbox" name="voice" /> 客人同意 10 分钟未确认时接听自动语音电话
                 </label>
               )}
               <button className="staff-button" disabled={!consent}>
@@ -160,7 +199,7 @@ export default function Delivery({ id, completed = false }: { id: string; comple
               </button>
             </form>
           )}
-          {open && open.state !== "confirmed" && (
+          {open && open.kind === "pickup" && open.state !== "confirmed" && (
             <button
               className="staff-button-secondary"
               onClick={() => run({ action: "stop", group: open.group })}

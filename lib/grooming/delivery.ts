@@ -4,6 +4,9 @@ import { groomingReport } from "./report";
 import { getPublicBaseUrl } from "./config";
 import { staffTime } from "./workspace";
 import { check } from "./ledger";
+import { send as schedule } from "@vercel/queue";
+import { transmit, twilioReady } from "./twilio";
+import { emailValid } from "./notify-rules";
 import nodemailer from "nodemailer";
 
 type Report = { id: string; path: string; session_id: string; published_at: string | null };
@@ -17,14 +20,36 @@ export type Message = {
   due_at: string;
   payload: { sessions: string[]; names: string; time?: string; url?: string; path?: string; voice?: boolean };
 };
-export const ready = () =>
-  process.env.GROOMING_SEND_ENABLED === "true" &&
-  Boolean(
-    process.env.GROOMING_GATEWAY_KEY &&
-    process.env.GROOMING_CALLBACK_KEY &&
-    process.env.GROOMING_GATEWAY_URL?.startsWith("https://"),
-  ) &&
-  getPublicBaseUrl().startsWith("https://");
+const live = () => process.env.VERCEL_ENV === "production" && getPublicBaseUrl().startsWith("https://");
+export const ready = () => live() && process.env.GROOMING_SEND_ENABLED === "true" && twilioReady();
+export const emailReady = () =>
+  live() &&
+  process.env.GROOMING_EMAIL_ENABLED !== "false" &&
+  Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+function transport() {
+  const port = Number(process.env.SMTP_PORT || 465);
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: port === 465,
+    requireTLS: true,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 10000,
+    socketTimeout: 20000,
+    greetingTimeout: 10000,
+  });
+}
+export async function checkMail() {
+  if (!emailReady()) return false;
+  const smtp = transport();
+  try {
+    return await smtp.verify();
+  } catch {
+    return false;
+  } finally {
+    smtp.close();
+  }
+}
 export async function published(session_id: string) {
   return (
     await sbSelect<Report>("grooming_reports", {
@@ -56,13 +81,25 @@ export async function enqueue(
   payload: Message["payload"],
   delay = 0,
 ) {
-  return sbInsert<Message>("grooming_messages", {
+  const row = await sbInsert<Message>("grooming_messages", {
     kind,
     target,
     group_id,
     payload,
     due_at: new Date(Date.now() + delay).toISOString(),
   });
+  if (delay) {
+    try {
+      await schedule(
+        "grooming-followup",
+        { id: row.id },
+        { delaySeconds: Math.ceil(delay / 1000), idempotencyKey: row.id },
+      );
+    } catch {
+      await sbPatch("grooming_messages", { id: "eq." + row.id, state: "eq.queued" }, { state: "failed" });
+    }
+  } else await dispatch(row.id);
+  return row;
 }
 export async function finish(group: string, state: string) {
   await sbPatch(
@@ -98,7 +135,7 @@ export async function reply(target: string, answer: string, group?: string) {
 }
 async function send(m: Message) {
   const { payload: p, kind, target } = m;
-  check(ready(), "外发未启用");
+  check(kind === "reportEmail" ? emailReady() : ready(), "外发未启用");
   const sessions = await Promise.all(p.sessions.map((id) => getSessionById(id, true)));
   const customer = await getCustomer(sessions[0].customer_id);
   check(
@@ -117,35 +154,23 @@ async function send(m: Message) {
     await getPublicSessionBundle(sessions[0].client_token, { completedOnly: true });
   }
   if (kind === "reportEmail") {
-    const { SMTP_HOST: host, SMTP_PORT, SMTP_USER: user, SMTP_PASS: pass, GROOMING_CONTACT } = process.env;
-    check(
-      host &&
-        user &&
-        pass &&
-        GROOMING_CONTACT &&
-        p.path &&
-        /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(target),
-      "邮件配置或地址无效",
-    );
-    const port = Number(SMTP_PORT || 465);
-    const transport = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      requireTLS: true,
-      auth: { user, pass },
-    });
-    await transport.sendMail({
-      from: user,
-      to: target,
-      subject: "DeRoi · Grooming report",
-      text: "Your grooming report is attached.\n" + GROOMING_CONTACT,
-      attachments: [{ filename: "DeRoi.pdf", content: Buffer.from(await reportBytes(p.path)) }],
-    });
-    return;
+    check(p.path && emailValid(target), "邮件配置或地址无效");
+    const smtp = transport();
+    try {
+      const sent = await smtp.sendMail({
+        from: process.env.MAIL_FROM || process.env.SMTP_USER,
+        to: target,
+        subject: "DeRoi · Grooming report",
+        text:
+          "Your grooming report is attached. Thank you for visiting DeRoi Grooming.\n" +
+          (process.env.GROOMING_CONTACT || getPublicBaseUrl()),
+        attachments: [{ filename: "DeRoi.pdf", content: Buffer.from(await reportBytes(p.path)) }],
+      });
+      return sent.messageId;
+    } finally {
+      smtp.close();
+    }
   }
-  const { GROOMING_GATEWAY_URL: url, GROOMING_GATEWAY_KEY: key } = process.env;
-  check(url?.startsWith("https://") && url && key, "未配置通知网关");
   const time = p.time ? staffTime(p.time, true) : "";
   const pickup = "DeRoi Grooming: " + p.names + " will be ready for pickup at " + time + ".";
   const text =
@@ -156,25 +181,12 @@ async function send(m: Message) {
         : kind === "change"
           ? "Updated pickup time. " + pickup
           : pickup + " Reply 1 or confirm here: " + getPublicBaseUrl() + "/zh/grooming/confirm/" + m.group_id;
-  const r = await fetch(url, {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(15000),
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, "Idempotency-Key": m.id },
-    body: JSON.stringify({
-      id: m.id,
-      group: m.group_id,
-      kind,
-      to: target,
-      text,
-      callback: getPublicBaseUrl() + "/api/grooming/notifications",
-    }),
-  });
-  check(r.ok, "通知发送失败");
+  return transmit(m, text);
 }
-export async function dispatch() {
-  if (!ready()) return 0;
+export async function dispatch(id?: string) {
+  if (!ready() && !emailReady()) return 0;
   const batch = await sbSelect<Message>("grooming_messages", {
+    ...(id ? { id: "eq." + id } : {}),
     state: "eq.queued",
     due_at: "lte." + new Date().toISOString(),
     order: "due_at",
@@ -185,6 +197,8 @@ export async function dispatch() {
     if (!(await sbPatch("grooming_messages", { id: query.id, state: "eq.queued" }, { state: "sending" })))
       continue;
     try {
+      if (m.kind === "pickup" || m.kind === "change")
+        check(Date.parse(m.payload.time || "") > Date.now(), "接回时间已过");
       if (m.kind === "call" || m.kind === "follow") {
         const [parent] = await sbSelect<Message>("grooming_messages", {
           group_id: "eq." + m.group_id,
@@ -195,9 +209,9 @@ export async function dispatch() {
           continue;
         }
       }
-      await send(m);
-      const saved = await sbPatch("grooming_messages", query, { state: "sent" });
-      if (!saved) continue;
+      const provider_id = await send(m);
+      const saved = await sbPatch("grooming_messages", query, { state: "sent", provider_id });
+      if (!saved && m.kind !== "call") continue;
       if (m.kind === "pickup" && m.payload.voice)
         await enqueue("call", m.target, m.group_id, m.payload, 600000);
       if (m.kind === "call") await enqueue("follow", m.target, m.group_id, m.payload, 120000);
@@ -209,6 +223,7 @@ export async function dispatch() {
         );
     } catch {
       await sbPatch("grooming_messages", query, { state: "failed" });
+      if (m.kind === "call") await enqueue("follow", m.target, m.group_id, m.payload, 120000).catch(() => {});
     }
   }
   return batch.length;

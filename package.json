@@ -11,13 +11,15 @@
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.2.9",
     "@vercel/analytics": "^1.6.1",
+    "@vercel/queue": "^0.12.1",
     "lucide-react": "^1.64.0",
     "next": "16.1.1",
     "nodemailer": "^7.0.12",
     "pdfkit": "^0.21.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "twilio": "^6.4.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

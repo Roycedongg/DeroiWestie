@@ -35,12 +35,13 @@ export async function GET(req: Request) {
       }
     }
     const alerts =
-      process.env.GROOMING_SEND_ENABLED === "true"
+      me.id === "owner" || me.permissions.includes("reports")
         ? await sbSelect<{ payload: { sessions: string[]; names: string }; kind: string; state: string }>(
             "grooming_messages",
             {
               select: "payload,kind,state",
               state: "in.(manual,failed)",
+              created_at: "gte." + new Date(Date.now() - 86400000).toISOString(),
               order: "created_at.desc",
               limit: 10,
             },

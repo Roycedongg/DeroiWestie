@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import type { MatchedReceipt } from "@/lib/grooming/payment-match";
 import { StaffShell, StaffPanel } from "./StaffShell";
 import { permissions, owner, type Member } from "@/lib/grooming/team";
 import { balance, earnings, money, sum, type Ledger, type Bill, type Split } from "@/lib/grooming/ledger";
@@ -251,6 +252,110 @@ function Allocation({ b, send, name }: { b: Bill; send: Send; name: (id: string)
     </details>
   );
 }
+function SquarePayments({ id, l, send }: { id: string; l: Ledger; send: Send }) {
+  const [result, set] = useState<{ day: string; linked: boolean; receipts: MatchedReceipt[] }>();
+  const [error, fail] = useState("");
+  const [version, reload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    const load = () =>
+      request("payments?id=" + encodeURIComponent(id))
+        .then((d) => {
+          if (active) {
+            set(d);
+            fail("");
+          }
+        })
+        .catch((e) => {
+          if (active) fail(e.message);
+        });
+    void load();
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [id, version]);
+  const bill = l.bills[id];
+  return (
+    <StaffPanel>
+      <h2>Square 实收 {result?.day}</h2>
+      <p>按已关联的主人和美容日期查找加元付款。仅登记实收，不会再次扣款。</p>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !result ? (
+        <p>正在查询…</p>
+      ) : !result.linked ? (
+        <p>请先在狗狗档案关联 Square 客户。</p>
+      ) : !result.receipts.length ? (
+        <p>当天暂无匹配的已完成付款。</p>
+      ) : (
+        result.receipts.map((r) => {
+          const recorded = l.payments.find((p) => p.id === "sq:" + r.id);
+          const refunded = recorded
+            ? -sum(
+                l.payments.filter((p) => p.original === recorded.id).flatMap((p) => Object.values(p.parts)),
+              )
+            : 0;
+          return (
+            <div key={r.id} className="staff-form py-3">
+              <strong>
+                {staffTime(r.at, true)} · 净收 {money(r.net)} · 尾号 {r.id.slice(-6)}
+              </strong>
+              <p>
+                原收 {money(r.total)} · 含小费 {money(r.tip)} · 已退 {money(r.refunded)}
+              </p>
+              {recorded ? (
+                <p>
+                  {refunded !== r.refunded ? "退款金额有变化，请核对账本" : "已登记"} ·{" "}
+                  {Object.keys(recorded.parts)
+                    .map((i) => l.bills[i]?.label)
+                    .join("、")}
+                </p>
+              ) : r.refunded ? (
+                <p>含退款，请人工核对后登记。</p>
+              ) : !bill || bill.closed ? (
+                <p>请选择已记账、未结清的服务。</p>
+              ) : (
+                <Form
+                  label="确认登记这笔 Square 实收"
+                  submit={(f) =>
+                    send("squareReceive", {
+                      id,
+                      ids: [id, ...f.getAll("extra")],
+                      payment: r.id,
+                      total: r.total,
+                      tip: r.tip,
+                    })
+                  }
+                >
+                  <p>
+                    {bill.label} · 待收 {money(bill.due - bill.paid)}
+                  </p>
+                  {Object.values(l.bills)
+                    .filter(
+                      (b) => b.id !== id && b.customer === bill.customer && b.day === bill.day && !b.closed,
+                    )
+                    .map((b) => (
+                      <label key={b.id}>
+                        <input type="checkbox" name="extra" value={b.id} /> 合并 {b.label} ·{" "}
+                        {money(b.due - b.paid)}
+                      </label>
+                    ))}
+                </Form>
+              )}
+            </div>
+          );
+        })
+      )}
+      <button type="button" className="staff-inline" onClick={() => reload((x) => x + 1)}>
+        刷新 Square 实收
+      </button>
+    </StaffPanel>
+  );
+}
 export default function Operations({ locale, visit }: { locale: "zh" | "en"; visit?: string }) {
   const [data, setData] = useState<Data>(),
     [error, setError] = useState(""),
@@ -396,6 +501,7 @@ export default function Operations({ locale, visit }: { locale: "zh" | "en"; vis
                       />
                     )}
                   </StaffPanel>
+                  {admin && v && <SquarePayments key={selected} id={selected} l={l} send={send} />}
                   <StaffPanel>
                     <h2>待收款 · {unpaid.length}</h2>
                     {unpaid.length > 0 ? (

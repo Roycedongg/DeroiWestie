@@ -49,17 +49,17 @@ having count(*) > 1;
 
 ### 通知接入
 
-默认关闭外发。GROOMING_SEND_ENABLED 不设为 true 时只可人工联系和发布链接。以下为接入约定，尚未配置实际运营商或调度。
+报告、收款和通知均需已登录且有相应权限。使用正式域名作为 NEXT_PUBLIC_SITE_URL。以下外发功能仅在 VERCEL_ENV 为 production 时工作。
 
-- NEXT_PUBLIC_SITE_URL 需为门店实际 HTTPS 域名。配置 GROOMING_GATEWAY_URL、GROOMING_GATEWAY_KEY 和单独生成的 GROOMING_CALLBACK_KEY。密钥仅保存在服务端。邮件复用 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASS，GROOMING_CONTACT 用于邮件落款和联系方式。
-- 通知网关需接受 HTTPS POST、Bearer 认证和 Idempotency-Key。请求体含 id、group、kind、to、text、callback。kind 为 pickup、change、call、follow 或 reportSMS。网关需实现双向短信、电话语音和按键、去重、发送许可、退订、允许联系时段、商家及退订信息。网关 2xx 表示已经接受请求，不能作为客人确认依据。
-- 通过受信任的服务端定时器每分钟 POST 到 /api/grooming/notifications，使用 Authorization Bearer 和 GROOMING_CALLBACK_KEY，JSON 请求体为 {"action":"dispatch"}。不要在浏览器暴露密钥。每次最多认领 10 条到期任务。没有调度器时队列不会自行发出。
-- 网关应验证运营商签名后，将回复通过上述带认证的地址提交。请求体为 {"phone":"+16045550123","answer":"1"}。语音按键应同时提交 group。客人点击链接后必须手动确认，单纯预览不会取消电话。
-- 目前首次短信发出 10 分钟后才触发已获许可的电话。电话提交后暂按 2 分钟无确认补发短信，尚需与实际运营商的未接听和送达回执联调。先用门店自有测试号码及邮箱检查改时、确认、取消、重复事件和失败恢复，再决定是否启用。未完成许可、退订和外发验证前保持开关关闭。
+- 邮件复用 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASS 和 MAIL_FROM。可设置 GROOMING_CONTACT，或以 GROOMING_EMAIL_ENABLED=false 停用。店主 GET /api/grooming/staff/delivery 可检查 SMTP 登录，不会发送邮件。
+- Twilio 需配置 TWILIO_ACCOUNT_SID、TWILIO_AUTH_TOKEN、TWILIO_PHONE_NUMBER（+1 格式、支持双向短信与外呼）。把号码的入站短信 Webhook 设为 POST https://deroiwestie.com/api/grooming/notifications/twilio。核实号码和联系许可后设置 GROOMING_SEND_ENABLED=true 并重新部署。先用门店自有号码检查短信、语音、STOP 和 START。
+- 首次接回通知须由员工确认，短信与电话发送窗口为温哥华 09:00 至 20:00。回复 1、点击链接后确认、自动电话按 1 或说 Yes 均可确认。多条未确认消息同时存在时需用具体链接确认。改时仅发送新短信。
+- Vercel Queues 只接收消息 ID。获许可后等待 10 分钟再呼叫，电话提交后 2 分钟仍未确认则补发短信并提醒人工跟进。消息状态表示服务商接受请求或回调结果，不能证明客人已阅读。
+- 经营管理页选择美容记录后按温哥华服务日期和 Square 客户编号自动读取 CAD 已完成付款。实收含小费并减去退款。店主确认时再次查询原交易，按付款编号去重。已退款或无客户编号的交易需人工处理，系统不会发起扣款或退款。
 
 ### 实施边界
 
 - 当前版本使用单门店 grooming_ledger 数据行保存版本化账本，条件更新防止并发写入覆盖。收费、推荐、分摊和结算保存在该行的不同集合中。上线前应压测并发量与历史规模，按需要拆分流水表。结算只标记支付状态，不执行转账。店主本人默认不计提成，员工以记账时费率为准。
-- 推荐资格用同一主人首次完成服务的温哥华本地日期归组。历史数据缺失、跨日服务和重复主人需人工复核。当前手工收款支持现金及转账等组合，退款针对已结清账单。Square 实收对账保留为后续接入。
+- 推荐资格用同一主人首次完成服务的温哥华本地日期归组。历史数据缺失、跨日服务和重复主人需人工复核。当前手工收款支持现金及转账等组合，退款针对已结清账单。Square 对账仅由店主操作。
 - 预约同步只使用明确身份、狗名、日期和时间匹配。姓名搜索最多扫描前 1000 条 Square 资料，可用电话、邮箱或 #ID 精确查找。姓名写回由店主在档案中预览确认。尚未读取独立的 Square 狗名自定义字段。
 - 测试命令为 node --test tests/*.test.mjs、npm run lint 和 npm run build。运行 npm run dev 后从 /zh/grooming/staff 或 /en/grooming/staff 进入。日常开发请使用测试库和 Square sandbox。

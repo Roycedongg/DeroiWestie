@@ -1,6 +1,18 @@
 import { requireStaff, checkAssignment } from "@/lib/grooming/auth";
 import { fail, ok, readJson, stringField } from "@/lib/grooming/api-helpers";
-import { draft, enqueue, finish, mobile, published, ready, type Message } from "@/lib/grooming/delivery";
+import { emailValid, contactHours } from "@/lib/grooming/notify-rules";
+import {
+  checkMail,
+  emailReady,
+  dispatch,
+  draft,
+  enqueue,
+  finish,
+  mobile,
+  published,
+  ready,
+  type Message,
+} from "@/lib/grooming/delivery";
 import {
   getStaffSessionBundle,
   listDashboardSessions,
@@ -10,6 +22,14 @@ import { getPublicBaseUrl } from "@/lib/grooming/config";
 import { sbPatch, sbSelect } from "@/lib/grooming/supabase-rest";
 import { check } from "@/lib/grooming/ledger";
 import { localDay } from "@/lib/grooming/workspace";
+export async function GET() {
+  try {
+    await requireStaff("owner");
+    return ok({ email: emailReady(), smtp: await checkMail(), sms: ready() });
+  } catch (e) {
+    return fail(e);
+  }
+}
 export async function POST(req: Request) {
   try {
     const staff = await requireStaff("reports");
@@ -38,6 +58,9 @@ export async function POST(req: Request) {
         collected: session.collected_at,
         published: current?.published_at,
         ready: ready(),
+        email: emailReady() && emailValid(customer.email),
+        address: emailValid(customer.email) ? customer.email : null,
+        phone: customer.phone,
         messages: messages.map((m) => ({
           kind: m.kind,
           state: m.state,
@@ -65,8 +88,16 @@ export async function POST(req: Request) {
       check(session.status === "completed", "请先完成美容");
       await getPublicSessionBundle(session.client_token, { completedOnly: true });
       if (body.send === true) {
-        check(ready() && body.consent === true, "未开启外发或未确认许可");
-        if (body.sms === true) mobile(customer.phone);
+        check(body.consent === true && (body.sms === true || body.email === true), "请确认发送渠道和许可");
+        if (body.email === true)
+          check(
+            emailReady() && emailValid(customer.email) && customer.email === body.address,
+            "请核对邮件地址和配置",
+          );
+        if (body.sms === true) {
+          check(ready() && contactHours() && customer.phone === body.phone, "请核对号码和联系时段");
+          mobile(customer.phone);
+        }
       }
       let report = current;
       if (action === "publish") {
@@ -79,7 +110,6 @@ export async function POST(req: Request) {
       }
       check(report, "尚未发布报告");
       if (body.send === true) {
-        check(ready() && body.consent === true, "未开启外发或未确认许可");
         const payload = {
           sessions: [id],
           names: dog.name,
@@ -93,20 +123,31 @@ export async function POST(req: Request) {
       }
       return ok();
     }
-    check(ready() && body.consent === true, "请先配置外发并确认许可");
+    check(body.consent === true, "请确认联系许可");
 
     if (action === "retry") {
       const old = messages.find(
         (m) => m.group_id === body.group && m.kind === body.kind && m.state === "failed",
       );
       check(old && old.kind.startsWith("report") && old.payload.path === current?.path, "请核对报告版本");
+      check(
+        old.kind === "reportEmail"
+          ? emailReady() && customer.email === body.address
+          : ready() && customer.phone === body.phone && contactHours(),
+        "请核对渠道与接收人",
+      );
       await sbPatch(
         "grooming_messages",
         { id: "eq." + old.id, state: "eq.failed" },
         { state: "queued", due_at: new Date().toISOString() },
       );
+      await dispatch(old.id);
       return ok();
     }
+    check(
+      ready() && contactHours() && customer.phone === body.phone,
+      "请核对号码，短信开放时间为温哥华 09:00–20:00",
+    );
     const target = mobile(customer.phone);
     check(action === "pickup" || action === "change", "操作无效");
     const ids = Array.isArray(body.ids) ? Array.from(new Set<string>(body.ids)) : [id];
@@ -125,7 +166,9 @@ export async function POST(req: Request) {
     const minutes = Number(body.minutes);
     check(Number.isInteger(minutes) && minutes > 0 && minutes <= 480, "接回时间无效");
     const existing = messages.filter(
-      (m) => m.kind === "pickup" && ["sent", "sending", "manual", "queued", "confirmed"].includes(m.state),
+      (m) =>
+        ["pickup", "change"].includes(m.kind) &&
+        ["sent", "sending", "manual", "queued", "confirmed"].includes(m.state),
     );
     if (action === "change") {
       check(existing.length, "没有可变更的通知");
@@ -135,6 +178,8 @@ export async function POST(req: Request) {
         "改时请勾选原通知中的所有狗狗",
       );
       await finish(prev.group_id, "cancelled");
+      if (prev.kind === "change")
+        await sbPatch("grooming_messages", { id: "eq." + prev.id }, { state: "cancelled" });
     } else check(!existing.length, "已发送提醒，请选择修改时间");
     await enqueue(action, target, crypto.randomUUID(), {
       sessions: ids,

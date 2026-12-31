@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "app/api/grooming/notifications/queue/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "grooming-followup" }]
+    }
+  }
+}
